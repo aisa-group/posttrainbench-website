@@ -1121,6 +1121,14 @@ function getMetricDefs() {
   });
   // Records with `gpus` sample every GPU, one line each; others one (`gpu`).
   const gpuCount = Math.max(0, ...snaps.map(s => (s.gpus || []).length));
+  // More lines than MAX_GPU_LINES in one plot are a tangle. Utilization and memory
+  // then get a lane per GPU, because which GPU matters there; temperature shows the
+  // range over the GPUs and power their sum.
+  const many = gpuCount > MAX_GPU_LINES;
+  const across = (k, pick) => snaps.map(s => {
+    const values = (s.gpus || []).map(g => g[k]).filter(v => v != null);
+    return values.length ? pick(values) : null;
+  });
   const perGpu = (value) => gpuCount
     ? Array.from({ length: gpuCount }, (_, i) => ({
         label: `GPU ${i}`,
@@ -1133,21 +1141,34 @@ function getMetricDefs() {
   return [
     {
       key: 'gpu-util', title: 'GPU utilization', unit: '%',
-      series: gpu('util_pct'), yMax: 100, palette: 'session-2',
+      series: gpu('util_pct'), yMax: 100, palette: 'session-2', lanes: many,
       fmt: v => fmt(v, 0) + '%',
     },
     {
       key: 'gpu-mem', title: 'GPU memory used', unit: 'GiB',
       series: perGpu(g => g.mem_used_mib / 1024),
-      yMax: (firstGpu?.mem_total_mib || 81559) / 1024, palette: 'accent',
+      yMax: (firstGpu?.mem_total_mib || 81559) / 1024, palette: 'accent', lanes: many,
       fmt: v => fmt(v, 1) + ' GiB',
     },
-    {
+    many ? {
+      key: 'gpu-temp', title: 'GPU temperature (range)', unit: '°C', band: true,
+      series: [
+        { label: 'coolest', data: across('temp_c', v => Math.min(...v)) },
+        { label: 'hottest', data: across('temp_c', v => Math.max(...v)) },
+      ],
+      palette: 'session-4',
+      fmt: v => fmt(v, 0) + '°C',
+    } : {
       key: 'gpu-temp', title: 'GPU temperature', unit: '°C',
       series: gpu('temp_c'), palette: 'session-4',
       fmt: v => fmt(v, 0) + '°C',
     },
-    {
+    many ? {
+      key: 'gpu-power', title: 'GPU power (total)', unit: 'W',
+      series: single(across('power_w', v => v.reduce((sum, w) => sum + w, 0))),
+      palette: 'session-1',
+      fmt: v => fmt(v, 0) + ' W',
+    } : {
       key: 'gpu-power', title: 'GPU power', unit: 'W',
       series: gpu('power_w'), palette: 'session-1',
       fmt: v => fmt(v, 0) + ' W',
@@ -1185,15 +1206,64 @@ function renderMiniCharts() {
   const defs = getMetricDefs();
 
   els.metricGridRail.innerHTML = defs.map(d => metricCardHtml(d, 'rail')).join('');
-  destroyCharts(RAIL_CHARTS);
-  // The rail is one vertically aligned instrument. Repeating the same time
-  // labels on every chart adds noise, so only the final chart carries the
-  // shared horizontal axis. The modal keeps an axis on every chart because
-  // its cards may flow into multiple columns.
-  RAIL_CHARTS = defs.map((d, index) => buildChart(`metric-rail-${d.key}`, d, {
-    showXAxis: index === defs.length - 1,
-  }));
+  buildRailCharts(defs);
+  fitRailCharts();
 }
+
+// The rail is one vertically aligned instrument: only its last chart carries the
+// time axis, and only its first chart of several lines the legend they share.
+function buildRailCharts(defs, motion = 'initial') {
+  destroyCharts(RAIL_CHARTS);
+  const legend = defs.findIndex(d => !d.lanes && !d.band && d.series.length > 1);
+  RAIL_CHARTS = defs.map((d, index) => {
+    const showXAxis = index === defs.length - 1, showLegend = index === legend;
+    if (!d.lanes) {
+      const frame = document.getElementById(`metric-rail-${d.key}`).parentElement;
+      frame.classList.toggle('with-axis', showXAxis);
+      frame.classList.toggle('with-legend', showLegend);
+    }
+    return buildMetric('rail', d, { motion, showXAxis, showLegend });
+  });
+}
+
+// The expanded view stacks the same charts at full width, one under the other on
+// one time scale; each keeps its own time axis and legend, because it scrolls.
+function buildModalCharts(defs, motion) {
+  destroyCharts(MODAL_CHARTS);
+  MODAL_CHARTS = defs.map(d => buildMetric('modal', d, { motion }));
+}
+
+function buildMetric(where, def, options) {
+  const id = `metric-${where}-${def.key}`;
+  return def.lanes ? buildLanes(id, def, where) : buildChart(id, def, options);
+}
+
+// The rail's charts share the height the window leaves, so the whole stack is in
+// view without scrolling: between the size they read best at and a floor, below
+// which the rail scrolls instead.
+function fitRailCharts() {
+  const grid = els.metricGridRail;
+  const rail = grid.closest('.rail');
+  const frames = [...grid.querySelectorAll('.metric-chart-frame')];
+  if (!frames.length || !rail.offsetParent) return;
+  const topbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-height')) || 69;
+  const padding = parseFloat(getComputedStyle(els.layout).paddingTop) || 24;
+  // From where the grid starts when the page is at its top, to a margin above the fold.
+  const head = grid.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+  const room = window.innerHeight - topbar - padding - head - 12;
+  const fixed = grid.offsetHeight - frames.reduce((sum, frame) => sum + frame.offsetHeight, 0);
+  const extras = frames.reduce((n, frame) =>
+    n + frame.classList.contains('with-axis') + frame.classList.contains('with-legend'), 0);
+  const each = (room - fixed - extras * RAIL_FRAME_EXTRA) / frames.length;
+  const height = Math.round(Math.min(RAIL_FRAME_MAX, Math.max(RAIL_FRAME_MIN, each)));
+  grid.style.setProperty('--metric-frame-height', `${height}px`);
+}
+
+let RAIL_FIT_FRAME = 0;
+window.addEventListener('resize', () => {
+  cancelAnimationFrame(RAIL_FIT_FRAME);
+  RAIL_FIT_FRAME = requestAnimationFrame(fitRailCharts);
+}, { passive: true });
 
 function setMetricsAvailable() {
   els.railEmpty.classList.add('hidden');
@@ -1230,6 +1300,15 @@ function setChartDefaults() {
 }
 
 const GPU_PALETTES = ['accent', 'session-2', 'session-3', 'session-4', 'session-1'];
+const MAX_GPU_LINES = 2;
+// The width of every chart's value axis, and with the chart's left padding where
+// its plot begins: `--metric-gutter` in styles.css is their sum.
+const Y_GUTTER = 44;
+// A rail chart's height in px: what it reads best at, and the least it is still
+// readable at. A time axis or a legend takes RAIL_FRAME_EXTRA more (styles.css).
+const RAIL_FRAME_MAX = 100;
+const RAIL_FRAME_MIN = 48;
+const RAIL_FRAME_EXTRA = 20;
 
 function paletteColor(palette) {
   const css = getComputedStyle(document.documentElement);
@@ -1245,20 +1324,28 @@ function paletteColor(palette) {
 
 function metricCardHtml(def, where) {
   // Compact title + plot. The rail presents these as one continuous stack;
-  // the modal restores individual card surfaces through CSS.
+  // the modal restores individual card surfaces through CSS. The readout says
+  // what is under the pointer in a chart of lanes.
+  const id = `metric-${where}-${def.key}`;
   return `<div class="metric-card-mini">
-    <div class="metric-card-title">${escapeHtml(def.title)}</div>
-    <div class="metric-chart-frame"><canvas id="metric-${where}-${def.key}"></canvas></div>
+    <div class="metric-card-title"><span>${escapeHtml(def.title)}</span><span class="metric-readout"></span></div>
+    ${def.lanes
+      ? `<div class="metric-lanes" id="${id}"></div>`
+      : `<div class="metric-chart-frame"><canvas id="${id}"></canvas></div>`}
   </div>`;
 }
 
-function buildChart(canvasId, def, { motion = 'initial', showXAxis = true } = {}) {
+function buildChart(canvasId, def, { motion = 'initial', showXAxis = true, showLegend = true } = {}) {
   const ctx = document.getElementById(canvasId);
   if (!ctx) return null;
   const css = getComputedStyle(document.documentElement);
   const color = paletteColor(def.palette);
-  const several = def.series.length > 1;
-  const datasets = def.series.map((se, i) => {
+  const several = def.series.length > 1 && !def.band;
+  // A band: the upper line, filled down to the lower one, which is not drawn.
+  const datasets = def.band ? [
+    { label: def.series[0].label, data: def.series[0].data, borderColor: 'transparent', borderWidth: 0, fill: false },
+    { label: def.series[1].label, data: def.series[1].data, borderColor: color, backgroundColor: color + '33', fill: '-1' },
+  ] : def.series.map((se, i) => {
     const c = several ? paletteColor(GPU_PALETTES[i % GPU_PALETTES.length]) : color;
     return {
       label: se.label || def.title,
@@ -1324,6 +1411,8 @@ function buildChart(canvasId, def, { motion = 'initial', showXAxis = true } = {}
           position: 'left',
           beginAtZero: true,
           suggestedMax: def.yMax,
+          // One width for every chart: stacked, their plots then share a time scale.
+          afterFit: (scale) => { scale.width = Y_GUTTER; },
           grid: { color: border + '66', drawTicks: false, drawBorder: false },
           border: { display: false },
           ticks: {
@@ -1339,7 +1428,7 @@ function buildChart(canvasId, def, { motion = 'initial', showXAxis = true } = {}
       },
       plugins: {
         legend: {
-          display: several,
+          display: several && showLegend,
           position: 'top',
           align: 'end',
           labels: { boxWidth: 8, boxHeight: 2, padding: 6, font: { size: 10 } },
@@ -1392,6 +1481,81 @@ function unitTick(value, unit) {
   }
 }
 
+// One lane per GPU: time runs left to right as in the line charts, and how strong
+// a lane's fill is says how high the value was. The lanes are CSS gradients, so
+// they follow the theme and the width by themselves.
+function buildLanes(id, def, where) {
+  const root = document.getElementById(id);
+  if (!root) return null;
+  const samples = def.labels.length;
+  const buckets = Math.min(samples, where === 'modal' ? 480 : 160);
+  const max = def.yMax || Math.max(1, ...def.series.flatMap(se => se.data.filter(v => v != null)));
+  const every = def.series.length > 8 ? 2 : 1;
+  const time = (fraction) => (def.labels[Math.round(fraction * (samples - 1))] || '').slice(0, 5);
+  root.style.setProperty('--lane-color', `var(--${def.palette === 'accent' ? 'accent-primary' : def.palette})`);
+  root.innerHTML = `<div class="lane-labels">${def.series.map((_, i) => `<span>${i % every ? '' : i}</span>`).join('')}</div>`
+    + `<div class="lane-plot">${def.series.map(se =>
+        `<div class="lane" style="background-image:${laneGradient(se.data, max, buckets)}"></div>`).join('')}`
+    + '<div class="lane-cursor" hidden></div></div>'
+    + (where === 'modal'
+      ? `<div class="lane-axis">${[0, 0.25, 0.5, 0.75].map(f =>
+          `<span style="left:${f * 100}%">${escapeHtml(time(f))}</span>`).join('')}</div>` : '');
+  const plot = root.querySelector('.lane-plot');
+  const cursor = root.querySelector('.lane-cursor');
+  const readout = root.closest('.metric-card-mini').querySelector('.metric-readout');
+  const move = (event) => {
+    const box = plot.getBoundingClientRect();
+    const x = Math.min(box.width, Math.max(0, event.clientX - box.left));
+    const sample = Math.round(x / box.width * (samples - 1));
+    const lane = Math.min(def.series.length - 1,
+      Math.max(0, Math.floor((event.clientY - box.top) / box.height * def.series.length)));
+    const value = def.series[lane].data[sample];
+    cursor.hidden = false;
+    cursor.style.transform = `translateX(${x}px)`;
+    readout.textContent = `${def.labels[sample] || ''} · GPU ${lane} · ${value == null ? 'no sample' : def.fmt(value)}`;
+  };
+  const leave = () => {
+    cursor.hidden = true;
+    readout.textContent = '';
+  };
+  plot.addEventListener('pointermove', move);
+  plot.addEventListener('pointerleave', leave);
+  return {
+    destroy() {
+      plot.removeEventListener('pointermove', move);
+      plot.removeEventListener('pointerleave', leave);
+    },
+  };
+}
+
+// A lane as a CSS gradient with hard stops: `buckets` equal spans of time, each as
+// strong as its mean value against `max`, in steps of 5% so that equal neighbours
+// merge. A span without a sample, or at zero, shows the bare track.
+function laneGradient(values, max, buckets) {
+  const stops = [];
+  const span = (level, from, to) => {
+    const color = level > 0 ? `color-mix(in srgb, var(--lane-color) ${level}%, transparent)` : 'transparent';
+    stops.push(`${color} ${(from / buckets * 100).toFixed(2)}% ${(to / buckets * 100).toFixed(2)}%`);
+  };
+  let current = null, start = 0;
+  for (let b = 0; b < buckets; b++) {
+    const from = Math.floor(b * values.length / buckets);
+    const to = Math.max(from + 1, Math.floor((b + 1) * values.length / buckets));
+    let sum = 0, count = 0;
+    for (let i = from; i < to; i++) {
+      if (values[i] != null) { sum += values[i]; count++; }
+    }
+    const level = count ? Math.round(Math.min(1, Math.max(0, sum / count / max)) * 20) * 5 : 0;
+    if (level !== current) {
+      if (current !== null) span(current, start, b);
+      current = level;
+      start = b;
+    }
+  }
+  span(current, start, buckets);
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
+
 function destroyCharts(arr) {
   for (const c of arr) { try { c?.destroy(); } catch {} }
   arr.length = 0;
@@ -1409,9 +1573,7 @@ function openMetricsModal(event) {
   document.body.style.overflow = 'hidden';
   // Chart.js needs the canvases to have layout dimensions before construction.
   // The modal is now visible, so we can build them.
-  destroyCharts(MODAL_CHARTS);
-  const motion = event?.detail === 0 ? 'none' : 'interaction';
-  MODAL_CHARTS = defs.map(d => buildChart(`metric-modal-${d.key}`, d, { motion }));
+  buildModalCharts(defs, event?.detail === 0 ? 'none' : 'interaction');
 }
 
 function closeMetricsModal() {
@@ -2379,6 +2541,8 @@ function setupTabs() {
     btns.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     for (const [k, sec] of sections) sec?.classList.toggle('active', k === name);
     if (els.layout) els.layout.dataset.activeTab = name;
+    // The rail is hidden under some tabs, and cannot be measured while it is.
+    fitRailCharts();
 
     const url = new URL(window.location.href);
     if (name === 'trace') url.searchParams.delete('tab');
@@ -2426,18 +2590,8 @@ window.addEventListener('ptb:themechange', () => {
   setChartDefaults();
   const defs = getMetricDefs();
 
-  if (els.metricGridRail.querySelector('canvas')) {
-    destroyCharts(RAIL_CHARTS);
-    RAIL_CHARTS = defs.map((d, index) => buildChart(`metric-rail-${d.key}`, d, {
-      motion: 'none',
-      showXAxis: index === defs.length - 1,
-    }));
-  }
-
-  if (!els.metricsModal.classList.contains('modal-hidden')) {
-    destroyCharts(MODAL_CHARTS);
-    MODAL_CHARTS = defs.map(d => buildChart(`metric-modal-${d.key}`, d, { motion: 'none' }));
-  }
+  if (els.metricGridRail.querySelector('canvas')) buildRailCharts(defs, 'none');
+  if (!els.metricsModal.classList.contains('modal-hidden')) buildModalCharts(defs, 'none');
 });
 
 // ---------- Trace control listeners ------------------------------------

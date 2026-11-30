@@ -569,6 +569,9 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   gap: 1rem;
 }
 .rail::-webkit-scrollbar { width: 4px; }
+/* A rail that is too tall scrolls. Its children must not shrink to fit instead:
+   one that clips its overflow would cut its own content off. */
+.rail > * { flex-shrink: 0; }
 .content { min-width: 0; display: flex; flex-direction: column; gap: 2rem; }
 
 /* ---------- Cards / sections --------------------------------------- */
@@ -3018,6 +3021,9 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
 }
 
 .metric-card-grid {
+  /* Where every plot begins: the value axis (Y_GUTTER in run.js) and the chart's
+     own left padding. A chart of lanes keeps its labels in it. */
+  --metric-gutter: 48px;
   display: grid;
   gap: 0;
   grid-template-columns: 1fr;
@@ -3039,21 +3045,91 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
 }
 .metric-card-mini + .metric-card-mini { border-top: 1px solid var(--border-color); }
 .metric-card-title {
-  display: block;
-  text-align: center;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.72rem;
   color: var(--text-secondary);
   font-weight: 600;
   margin-bottom: 0.15rem;
   letter-spacing: -0.01em;
 }
+/* What is under the pointer in a chart of lanes: time, GPU, value. */
+.metric-readout {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
 .metric-chart-frame {
   position: relative;
   width: 100%;
-  height: 100px;
+  /* The rail fits its charts to the window (fitRailCharts in run.js). */
+  height: var(--metric-frame-height, 100px);
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
+}
+/* A time axis and a legend take room from the plot; these frames get it back, so
+   every plot in the stack has the same height. */
+.metric-chart-frame.with-axis,
+.metric-chart-frame.with-legend { height: calc(var(--metric-frame-height, 100px) + 20px); }
+.metric-chart-frame.with-axis.with-legend { height: calc(var(--metric-frame-height, 100px) + 40px); }
+
+/* One lane per GPU, for more GPUs than lines can show (buildLanes in run.js). */
+.metric-lanes {
+  --lane-height: 8px;
+  --lane-gap: 2px;
+  display: grid;
+  grid-template-columns: var(--metric-gutter) minmax(0, 1fr);
+  padding: 6px 10px 4px 0;
+}
+.lane-labels,
+.lane-plot {
+  display: grid;
+  grid-auto-rows: var(--lane-height);
+  row-gap: var(--lane-gap);
+}
+.lane-labels {
+  justify-items: end;
+  align-items: center;
+  padding-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: var(--lane-height);
+  color: var(--text-secondary);
+}
+.lane-plot { position: relative; cursor: crosshair; }
+.lane {
+  background-color: var(--bg-tertiary);
+  border-radius: 2px;
+}
+/* Follows the pointer one to one: no transition. */
+.lane-cursor {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 0;
+  width: 1px;
+  background: var(--text-primary);
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* Time labels at quarters of the plot, each centred on its moment: where the
+   line charts have their four. */
+.lane-axis {
+  grid-column: 2;
+  position: relative;
+  height: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.lane-axis span {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
 }
 .metric-chart-frame canvas {
   display: block;
@@ -3161,8 +3237,9 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   overscroll-behavior: contain;
   padding: 1.2rem;
   overflow: auto;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 1rem;
+  /* One column: every chart at full width, on the same time scale as the others. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -3173,7 +3250,8 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   border: 1px solid var(--border-color);
   border-radius: 0.5rem;
 }
-.metric-card-grid-modal .metric-chart-frame { height: 260px; }
+.metric-card-grid-modal .metric-chart-frame { height: 150px; }
+.metric-card-grid-modal .metric-lanes { --lane-height: 14px; --lane-gap: 3px; }
 .metric-card-grid-modal .metric-card-title { font-size: 0.82rem; }
 
 /* ---------- Workspace ---------------------------------------------- */
@@ -3993,7 +4071,6 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
     overflow-x: hidden;
   }
   .metric-card-grid-modal .metric-card-mini { min-width: 0; padding: 0.65rem 0.5rem 0.5rem; }
-  .metric-card-grid-modal .metric-chart-frame { height: 210px; }
 }
 
 /* Nonessential spatial motion is removed without flattening useful opacity
