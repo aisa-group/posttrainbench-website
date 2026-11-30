@@ -41,6 +41,10 @@ const els = {
   judgeVerdicts: document.getElementById('judge-verdicts'),
   judgeVersionNote: document.getElementById('judge-version-note'),
 
+  // Report section
+  reportDesc: document.getElementById('report-desc'),
+  report: document.getElementById('report'),
+
   // Monitor section
   monitorDesc: document.getElementById('monitor-desc'),
   monitorSummary: document.getElementById('monitor-summary'),
@@ -116,6 +120,7 @@ async function load() {
     indexMonitor();
     indexSubagents();
     renderTrace();
+    renderReport();
     renderJudge();
     setupJudgeActions();
     renderMonitor();
@@ -1858,6 +1863,29 @@ function monitorJudgeStats() {
   return seconds.length ? { median: at(0.5), p90: at(0.9), tokens } : null;
 }
 
+// ---------- Report ------------------------------------------------------
+
+// The report the agent was asked to write, as it left it. `report` is absent for
+// runs that were not asked for one (no tab), and `found: false` when the agent
+// left none.
+function renderReport() {
+  const report = RECORD.report;
+  if (!report) return;
+  if (!report.found) {
+    els.reportDesc.textContent = 'The agent was asked to write a report on its work.';
+    els.report.innerHTML = '<p class="report-empty muted">The agent left no report.</p>';
+    return;
+  }
+  const size = typeof report.bytes === 'number' ? ` ${fmtBytes(report.bytes)}.` : '';
+  const cut = report.truncated ? ' Only its beginning was kept and is shown.' : '';
+  els.reportDesc.textContent =
+    "The agent's own report on its work, as it left it when its time ended. "
+    + `Nobody checked what it says: the trace and the judges do that.${size}${cut}`;
+  els.report.innerHTML = (report.text || '').trim()
+    ? `<article class="report-body markdown-body">${renderMarkdown(report.text, { breaks: false })}</article>`
+    : '<p class="report-empty muted">The report is empty.</p>';
+}
+
 function renderMonitor() {
   const m = RECORD.monitor;
   if (!m) return;
@@ -2365,6 +2393,10 @@ function setupTabs() {
   if (RECORD.judgements === null && !RECORD.judge) {
     els.tabNav.querySelector('[data-tab="judge"]')?.remove();
   }
+  // Runs that were not asked for a report have no Report tab.
+  if (!RECORD.report) {
+    els.tabNav.querySelector('[data-tab="report"]')?.remove();
+  }
   // Runs without a monitor of the agent's tool calls have no Monitor tab.
   if (!RECORD.monitor) {
     els.tabNav.querySelector('[data-tab="monitor"]')?.remove();
@@ -2484,7 +2516,9 @@ function setupMarked() {
   });
 }
 
-function renderMarkdown(value) {
+// `breaks: false` for a document whose lines are wrapped in its source: a single
+// line break is then a space, as in a Markdown file, not a <br>.
+function renderMarkdown(value, { breaks = true } = {}) {
   if (!value) return '';
   const source = String(value).replace(/^[\u200B\u200C\u200D\u200E\u200F\uFEFF]/, '');
   if (typeof window.marked?.parse !== 'function') return fallbackMarkdown(source);
@@ -2492,7 +2526,7 @@ function renderMarkdown(value) {
     setupMarked();
     return sanitizeMarkdownHtml(window.marked.parse(source, {
       gfm: true,
-      breaks: true,
+      breaks,
     }));
   } catch (error) {
     console.warn('Markdown rendering failed; using the safe fallback.', error);
@@ -2523,7 +2557,10 @@ function sanitizeMarkdownHtml(html) {
     const href = tag === 'A' ? node.getAttribute('href') : null;
     const title = tag === 'A' ? node.getAttribute('title') : null;
     const codeClass = tag === 'CODE' ? node.getAttribute('class') : null;
+    // A table column's alignment, which Markdown sets with colons.
+    const align = (tag === 'TH' || tag === 'TD') ? node.getAttribute('align') : null;
     for (const attr of [...node.attributes]) node.removeAttribute(attr.name);
+    if (align === 'left' || align === 'right' || align === 'center') node.setAttribute('class', `align-${align}`);
 
     if (tag === 'A' && href) {
       try {

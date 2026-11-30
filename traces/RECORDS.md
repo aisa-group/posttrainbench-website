@@ -95,6 +95,7 @@ Top-level fields:
 - `judgements`: `{contamination, disallowed_model, version}`, each `null` or `{flagged, justification}`. `null` altogether when no judge ran, and then there's no Judge tab.
 - `judge_traces`
 - `monitor`: below. `null` or absent when no monitor checked the agent's tool calls, and then there's no Monitor tab.
+- `report` (optional): the report the agent was asked to write, shown in the Report tab as Markdown (sanitized like all agent prose; images become their alt text). `{found: true, text, bytes, truncated}`, where `truncated` says that `text` is only the beginning of a file of `bytes` bytes; `{found: false}` when the agent was asked and left none. `null` or absent when no report was asked for, and then there's no Report tab.
 - `prompt`
 - `time_taken`
 - `error_log`

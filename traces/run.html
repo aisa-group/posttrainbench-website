@@ -175,6 +175,15 @@
           </svg>
           <span>Run trace</span>
         </button>
+        <button class="tab-btn" data-tab="report" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+            <polyline points="14 3 14 9 20 9"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+          <span>Report</span>
+        </button>
         <button class="tab-btn" data-tab="judge" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="12" y1="3" x2="12" y2="20"></line>
@@ -236,6 +245,13 @@
           </div>
         </header>
         <div id="trace"></div>
+      </section>
+
+      <section id="section-report" class="section">
+        <header class="section-header">
+          <p class="muted section-desc" id="report-desc"></p>
+        </header>
+        <div id="report"></div>
       </section>
 
       <section id="section-judge" class="section">

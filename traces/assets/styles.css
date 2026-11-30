@@ -2563,9 +2563,39 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   background: var(--bg-tertiary);
   font-weight: 700;
 }
+.markdown-body .align-right { text-align: right; }
+.markdown-body .align-center { text-align: center; }
 .markdown-body a {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+/* The agent's report: a document, not a chat message, so it gets a reading
+   width and headings that stand out. */
+.report-body {
+  max-width: 54rem;
+  padding: 1.4rem 1.6rem 1.8rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.report-body h1 { font-size: 1.45rem; margin-top: 0; }
+.report-body h2 {
+  font-size: 1.15rem;
+  margin-top: 1.7em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border-color);
+}
+.report-body h3 { font-size: 1rem; margin-top: 1.4em; }
+.report-body p { margin-bottom: 0.9em; }
+.report-body table { white-space: normal; }
+.report-body th,
+.report-body td { white-space: nowrap; }
+.report-empty { padding: 1rem 0; }
+@media (max-width: 900px) {
+  .report-body { padding: 1rem 0.9rem 1.2rem; }
 }
 .standalone-output {
   background: var(--bg-secondary);
