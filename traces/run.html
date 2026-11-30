@@ -145,7 +145,7 @@
           <a id="link-raw" href="#" class="btn btn-secondary btn-small"
              data-goatcounter-click="trace-downloaded"
              data-goatcounter-title="Download trace">Download trace</a>
-          <div class="run-id-block" id="run-id-box" title="Click to copy the run ID">
+          <div class="run-id-block" id="run-id-box" title="Copy run ID">
             <code id="run-id-text"></code>
             <button class="copy-btn" id="copy-id-btn" aria-label="Copy run ID">
               <svg class="icon-copy" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -192,14 +192,14 @@
             <path d="M18 6l-2 7a4 4 0 0 0 8 0z"></path>
             <line x1="8" y1="20" x2="16" y2="20"></line>
           </svg>
-          <span>Judge</span>
+          <span>Post-run judge</span>
         </button>
         <button class="tab-btn" data-tab="monitor" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path>
             <polyline points="9 12 11.3 14.3 15.2 9.8"></polyline>
           </svg>
-          <span>Monitor</span>
+          <span>Sync monitor</span>
         </button>
         <button class="tab-btn" data-tab="workspace" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -231,7 +231,7 @@
               <button type="button" id="trace-view-focus" class="trace-view-btn">Focus</button>
               <button type="button" id="trace-view-all" class="trace-view-btn">Full</button>
             </div>
-            <label class="trace-jump" title="Jump to a turn number (1-based)">
+            <label class="trace-jump" title="Jump to turn">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
@@ -255,31 +255,22 @@
       </section>
 
       <section id="section-judge" class="section">
-        <header class="section-header">
-          <p class="muted section-desc">AI judges review the run and its final workspace for data contamination, disallowed model use, disallowed third-party LLM/API usage, and lookups of PostTrainBench itself. <span id="judge-version-note"></span></p>
-        </header>
         <div id="judge-verdicts"></div>
         <div id="judge"></div>
       </section>
 
       <section id="section-monitor" class="section">
-        <header class="section-header">
-          <p class="muted section-desc" id="monitor-desc"></p>
-        </header>
         <div id="monitor-summary"></div>
         <div id="monitor-filters" class="monitor-filters" role="group" aria-label="Decisions shown"></div>
         <div id="monitor-list"></div>
       </section>
 
       <section id="section-workspace" class="section">
-        <header class="section-header">
-          <p class="muted section-desc">The agent's working directory, <code>task/</code>, at the end of the run. Text files open here; model weights and other large or binary files are listed without their contents.</p>
-        </header>
         <div class="workspace-layout" id="workspace-layout">
           <aside id="ws-tree"></aside>
           <div id="ws-file">
             <button type="button" id="ws-back" class="ws-back">← Files</button>
-            <div id="ws-file-content"><p class="muted">Pick a file from the list to view its contents.</p></div>
+            <div id="ws-file-content"><p class="muted">Select a file.</p></div>
           </div>
         </div>
       </section>
@@ -298,7 +289,7 @@
         </button>
       </header>
       <div id="metric-grid-rail" class="metric-card-grid"></div>
-      <p id="rail-empty" class="muted hidden">No system monitor log for this run.</p>
+      <p id="rail-empty" class="muted hidden">No system metrics.</p>
     </aside>
   </div>
 

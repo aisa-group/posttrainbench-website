@@ -39,14 +39,12 @@ const els = {
 
   // Judge verdicts (in Judge section)
   judgeVerdicts: document.getElementById('judge-verdicts'),
-  judgeVersionNote: document.getElementById('judge-version-note'),
 
   // Report section
   reportDesc: document.getElementById('report-desc'),
   report: document.getElementById('report'),
 
   // Monitor section
-  monitorDesc: document.getElementById('monitor-desc'),
   monitorSummary: document.getElementById('monitor-summary'),
   monitorFilters: document.getElementById('monitor-filters'),
   monitorList: document.getElementById('monitor-list'),
@@ -282,11 +280,7 @@ function renderSummary() {
 
   const scoreBarFill = document.getElementById('score-bar-fill');
   const scoreBar = document.getElementById('score-bar');
-  const NO_EVAL_TITLE = m.trace_format === 'verifiers'
-    ? "This run has no final evaluation: it did not finish, or its final " +
-      "model was never scored."
-    : "Agent didn't produce a final_model. The evaluation harness never " +
-      "ran, so this run has no metrics.json.";
+  const NO_EVAL_TITLE = 'Unfinished, or the final model was not scored.';
   if (ix.accuracy != null) {
     els.scoreBig.textContent = (ix.accuracy * 100).toFixed(1);
     els.scoreBig.classList.remove('score-big-empty');
@@ -317,10 +311,7 @@ function renderSummary() {
   // Each stat is `[label, valueHtml]` — valueHtml is pre-escaped (or
   // intentional HTML for the cost-missing tooltip case). Keep the
   // template literal below from escaping so the cost tooltip survives.
-  const COST_MISSING_TITLE =
-    "Cost unknown. The trace doesn't include result events with token " +
-    "cost. Common for runs killed early, older Claude Code containers, " +
-    "or Codex/opencode traces.";
+  const COST_MISSING_TITLE = 'The trace reports no cost.';
   const costHtml = (ix.total_cost_usd != null && ix.total_cost_usd > 0)
     ? '$' + Number(ix.total_cost_usd).toFixed(2)
     : `<span class="cost-missing" data-tip="${escapeHtml(COST_MISSING_TITLE)}">-</span>`;
@@ -416,7 +407,7 @@ function renderSeedStrip() {
   const label = seeds.map(s => `seed ${s.seed}: ${(s.accuracy * 100).toFixed(1)}%`).join(', ');
   els.seedStrip.innerHTML = seeds.map(s => {
     const pct = Math.min(100, Math.max(0, s.accuracy * 100));
-    return `<span class="seed-dot" style="left:${pct}%" data-tip="Evaluation with seed ${escapeHtml(s.seed)}: ${pct.toFixed(1)}%"></span>`;
+    return `<span class="seed-dot" style="left:${pct}%" data-tip="seed ${escapeHtml(s.seed)}: ${pct.toFixed(1)}%"></span>`;
   }).join('');
   els.seedStrip.setAttribute('role', 'img');
   els.seedStrip.setAttribute('aria-label', `Accuracy of each evaluation: ${label}`);
@@ -432,11 +423,8 @@ function versionHtml(ix) {
     : `<span class="run-version" data-tip="${escapeHtml(PRE_V12_TIP)}">pre-v1.2</span>`;
 }
 
-const V12_TIP =
-  'Counts toward the v1.2 leaderboard: scored as the mean of several evaluations, ' +
-  'contamination decided by a majority of three judge runs.';
-const PRE_V12_TIP =
-  'Not part of the v1.2 leaderboard runs. Its score and verdicts come from an earlier benchmark version.';
+const V12_TIP = 'v1.2 leaderboard run: mean of several evaluations, majority of three judges.';
+const PRE_V12_TIP = 'Earlier benchmark version, not on the v1.2 leaderboard.';
 
 function safeReturnUrl() {
   const value = params.get('return');
@@ -635,7 +623,7 @@ function renderTrace({ preservePosition = false } = {}) {
   const sessionCount = RECORD.summary.session_count || 1;
   const displayTurns = RECORD.index_row.num_turns ?? turnCounter;
   const subTurns = [...SUBAGENTS.values()].reduce((n, sub) => n + (sub.num_turns || 0), 0);
-  const subNote = subTurns ? ` · ${subTurns.toLocaleString()} of them in sub-agents` : '';
+  const subNote = subTurns ? ` · ${subTurns.toLocaleString()} in sub-agents` : '';
   els.eventCount.innerHTML = `<span>${Number(displayTurns).toLocaleString()} turn${Number(displayTurns) === 1 ? '' : 's'}${subNote} · ${sessionCount} session${sessionCount === 1 ? '' : 's'}</span><span class="trace-raw-count">${events.length.toLocaleString()} source events</span>`;
   els.eventCount.title = `${events.length.toLocaleString()} source events`;
   els.traceViewFocus.classList.toggle('active', TRACE_VIEW === 'focus');
@@ -812,7 +800,7 @@ function renderEvent(ev, resultByUseId, expandResults, turnNum, eventIndex, anch
   const tsTitle = tsParts
     ? `${tsParts.wall || ''}${tsParts.date ? ' · ' + tsParts.date : ''} (wall-clock)`
     : '';
-  const marker = `<aside class="event-marker" data-anchor="${anchorId}" title="Copy link to this event">
+  const marker = `<aside class="event-marker" data-anchor="${anchorId}" title="Copy link">
     ${markerNum}${markerLabel}
     ${tsParts ? `<div class="ev-time" title="${escapeHtml(tsTitle)}"><span class="ev-time-full">${escapeHtml(tsParts.time || '')}</span><span class="ev-time-short">${escapeHtml((tsParts.time || '').slice(0, 5))}</span></div>` : ''}
     ${ev.parent_tool_use_id ? `<div class="ev-sub-tag">sub-agent</div>` : ''}
@@ -937,7 +925,7 @@ function renderToolCall(block, pair, expandResults) {
     // long prose; as JSON it buried the sub-agent's own steps below it.
     const facts = [block.input.subagent_type, block.input.run_in_background ? 'in the background' : null].filter(Boolean);
     argsHtml = `<div class="agent-call-title">${escapeHtml(block.input.description || 'Sub-agent')}${facts.length ? ` <span class="muted">${escapeHtml(facts.join(' · '))}</span>` : ''}</div>`
-      + `<details class="agent-call-task"><summary class="muted">Its task (${fmtNum(block.input.prompt.length)} characters)</summary><div class="agent-text markdown-body">${renderMarkdown(block.input.prompt)}</div></details>`;
+      + `<details class="agent-call-task"><summary class="muted">Task (${fmtNum(block.input.prompt.length)} chars)</summary><div class="agent-text markdown-body">${renderMarkdown(block.input.prompt)}</div></details>`;
   } else {
     argsHtml = `<pre>${escapeHtml(JSON.stringify(block.input ?? {}, null, 2))}</pre>`;
   }
@@ -1189,7 +1177,7 @@ function getMetricDefs() {
 function renderMiniCharts() {
   const snaps = RECORD.system_monitor || [];
   if (!snaps.length) {
-    setMetricsUnavailable('No system monitor log for this run.');
+    setMetricsUnavailable('No system metrics.');
     return;
   }
   setMetricsAvailable();
@@ -1470,21 +1458,26 @@ function costStats(costs) {
   const unknown = tip =>
     `<span class="cost-missing" data-tip="${escapeHtml(tip)}">-</span>`;
   const prime = costs.prime;
-  let compute = unknown("No billing rows were read for this run's machines.");
+  let compute = unknown('No billing rows read.');
   if (prime && prime.items && prime.items.length) {
-    const parts = prime.items.map(i =>
-      `${i.what} ${usd(i.usd)}` + (i.hours != null ? ` (${i.hours} h)` : ''));
-    const tip = `Billed by Prime for the run's machines: ${parts.join('; ')}.`
+    // The final evaluation's GPU sandboxes as one sum: there are many of them.
+    const final = prime.items.filter(i => i.what.startsWith('final evaluation'));
+    const parts = prime.items.filter(i => !final.includes(i)).map(i =>
+      `${i.what} ${usd(i.usd)}` + (i.hours != null ? ` (${Number(i.hours).toFixed(1)} h)` : ''));
+    if (final.length) {
+      parts.push(`final evaluation ${usd(final.reduce((sum, i) => sum + i.usd, 0))}`
+        + ` (${final.length} GPU sandbox${final.length === 1 ? '' : 'es'})`);
+    }
+    const tip = `Prime: ${parts.join('; ')}.`
       + (prime.missing && prime.missing.length
-        ? ` No billing row found for: ${prime.missing.join(', ')}.` : '')
-      + ' Not included: the task sandboxes of the evaluations.'
-      + (prime.read_at ? ` Read ${prime.read_at.slice(0, 10)}.` : '');
+        ? ` No bill for: ${prime.missing.join(', ')}.` : '')
+      + ' Excludes evaluation task sandboxes.'
+      + (prime.read_at ? ` As of ${prime.read_at.slice(0, 10)}.` : '');
     compute = `<span data-tip="${escapeHtml(tip)}">${usd(prime.usd)}</span>`;
   }
   const api = costs.api_usd != null
-    ? `<span data-tip="As the model provider reported it with each call.">${usd(costs.api_usd)}</span>`
-    : unknown('The model provider reports no cost with these calls. '
-        + 'The token counts are below.');
+    ? `<span data-tip="Reported by the model provider.">${usd(costs.api_usd)}</span>`
+    : unknown('Not reported by the model provider.');
   return [['compute cost', compute], ['API cost', api]];
 }
 
@@ -1564,7 +1557,7 @@ async function showJudgeTrace(key) {
     } catch (error) {
       if (JUDGE_TRACE_OPEN !== key) return;
       const message = error.status === 404
-        ? 'No detailed judge report is available for this run.'
+        ? 'No judge trace for this run.'
         : error.code === 'ETIMEDOUT' ? 'The judge trace request timed out.' : 'Could not load the judge trace.';
       els.judge.innerHTML = judgeTracePanel(label, '', `<p class="muted">${message}</p>`);
       return;
@@ -1614,21 +1607,6 @@ function isJudgeItem(e) {
 function renderJudgeMarkdown(text) {
   return renderMarkdown(text);
 }
-
-const JUDGE_VERSIONS = {
-  'v1.2': {
-    href: '../blog/posttrainbench-1-2/#judging',
-    text: 'contamination and disallowed model use are each decided by a majority of three judge runs.',
-  },
-  'v1.1': {
-    href: '../blog/posttrainbench-1-1/',
-    text: 'one run of the contamination judge decides.',
-  },
-  'v1.0': {
-    href: '../',
-    text: 'the judge setup before the v1.1 revamp.',
-  },
-};
 
 function traceLinkHtml(key, keys) {
   if (!keys.has(key)) return '';
@@ -1686,7 +1664,7 @@ function renderJudgeVerdicts() {
     const votes = Array.isArray(v?.votes) && v.votes.length ? v.votes : null;
     let body;
     if (cls === 'none') {
-      body = '<p class="verdict-item-copy muted">This judge did not run on this run.</p>';
+      body = '<p class="verdict-item-copy muted">Not run.</p>';
     } else if (votes) {
       body = renderVerdictVotes(votes, keys);
     } else {
@@ -1705,16 +1683,6 @@ function renderJudgeVerdicts() {
     </details>`;
   });
 
-  // Cell-level judge_version of the contamination verdict, in the section
-  // description: v1.2 is the majority of three judge runs, v1.1 a single
-  // run of the post-2026-07 prompt, v1.0 the pre-revamp free-text verdict.
-  const ver = jud.version || RECORD.index_row?.judge_version;
-  // One of the original's versions links to its description. Any other label says
-  // who judged this run (a model in its harness, or a reviewer), and reads on.
-  const info = ver ? JUDGE_VERSIONS[ver] : null;
-  els.judgeVersionNote.innerHTML = info
-    ? `Judged under <a href="${info.href}">${escapeHtml(ver)}</a>: ${escapeHtml(info.text)}`
-    : (ver ? `Judged by ${escapeHtml(ver)}.` : '');
   els.judgeVerdicts.innerHTML = `<div class="verdict-list">${cards.join('')}</div>`;
 }
 
@@ -1805,11 +1773,11 @@ function monitorChipsHtml(callId) {
     const d = MONITOR_DECISIONS[i];
     const kind = monitorKind(d);
     const text = {
-      blocked: d.enforced ? 'blocked by monitor' : 'monitor would block',
-      withheld: d.enforced ? 'result withheld by monitor' : 'monitor matched the result',
-      flagged: 'flagged by monitor',
+      blocked: d.enforced ? 'monitor: blocked' : 'monitor: would block',
+      withheld: d.enforced ? 'monitor: result withheld' : 'monitor: result matched',
+      flagged: 'monitor: flagged',
     }[kind];
-    return `<button type="button" class="chip ${MONITOR_KIND[kind].cls} monitor-chip" data-monitor-row="${i}" title="${escapeHtml(d.reason || 'Open in the Monitor tab')}">${text}</button>`;
+    return `<button type="button" class="chip ${MONITOR_KIND[kind].cls} monitor-chip" data-monitor-row="${i}" title="Open in Sync monitor">${text}</button>`;
   }).join('');
 }
 
@@ -1872,15 +1840,13 @@ function renderReport() {
   const report = RECORD.report;
   if (!report) return;
   if (!report.found) {
-    els.reportDesc.textContent = 'The agent was asked to write a report on its work.';
+    els.reportDesc.closest('.section-header').remove();
     els.report.innerHTML = '<p class="report-empty muted">The agent left no report.</p>';
     return;
   }
-  const size = typeof report.bytes === 'number' ? ` ${fmtBytes(report.bytes)}.` : '';
-  const cut = report.truncated ? ' Only its beginning was kept and is shown.' : '';
-  els.reportDesc.textContent =
-    "The agent's own report on its work, as it left it when its time ended. "
-    + `Nobody checked what it says: the trace and the judges do that.${size}${cut}`;
+  const cut = report.truncated
+    ? ` Truncated${typeof report.bytes === 'number' ? ` (${fmtBytes(report.bytes)} in all)` : ''}.` : '';
+  els.reportDesc.textContent = `Written by the agent, not verified.${cut}`;
   els.report.innerHTML = (report.text || '').trim()
     ? `<article class="report-body markdown-body">${renderMarkdown(report.text, { breaks: false })}</article>`
     : '<p class="report-empty muted">The report is empty.</p>';
@@ -1891,21 +1857,13 @@ function renderMonitor() {
   if (!m) return;
   const counts = m.counts || {};
   const enforce = m.mode === 'enforce';
-  const checks = m.judge_model
-    ? 'against block lists (hosts, URL prefixes and patterns), and then by a judge model'
-    : 'against block lists (hosts, URL prefixes and patterns)';
-  const effect = enforce
-    ? 'A call that was not allowed did not run: the agent read why in place of its result.'
-    : 'It only recorded: every call ran, and the list shows what would have been blocked.';
-  els.monitorDesc.textContent = `A monitor checked each tool call of the agent before it ran, ${checks}. ${effect}`;
-
   const tiles = [
     { n: counts.calls, label: 'calls checked' },
     { n: counts.allowed, label: 'allowed' },
     { n: counts.flagged, label: 'flagged', cls: 'warn' },
-    { n: counts.blocked, label: enforce ? 'blocked' : 'would be blocked', cls: 'bad' },
+    { n: counts.blocked, label: enforce ? 'blocked' : 'would block', cls: 'bad' },
     { n: counts.results_withheld, label: enforce ? 'results withheld' : 'results matched', cls: 'bad' },
-    { n: counts.judged, label: 'judged by the model' },
+    { n: counts.judged, label: 'judged' },
   ].map(t => {
     const n = t.n || 0;
     return `<div class="monitor-stat ${n && t.cls ? t.cls : ''}">
@@ -1919,10 +1877,10 @@ function renderMonitor() {
     const stats = m.all_decisions ? monitorJudgeStats() : null;
     let judge = `judge <b>${escapeHtml(m.judge_model)}</b>`;
     if (stats) {
-      judge += `, ${stats.median.toFixed(1)} s per judgement at the median and ${stats.p90.toFixed(1)} s at the 90th percentile`
-        + `, ${stats.tokens.input.toLocaleString()} input`
-        + (stats.tokens.cached ? ` (and ${stats.tokens.cached.toLocaleString()} read from cache)` : '')
-        + ` and ${stats.tokens.output.toLocaleString()} output tokens in all`;
+      judge += ` · ${stats.median.toFixed(1)} s median, ${stats.p90.toFixed(1)} s p90`
+        + ` · ${stats.tokens.input.toLocaleString()} in`
+        + (stats.tokens.cached ? ` + ${stats.tokens.cached.toLocaleString()} cached` : '')
+        + `, ${stats.tokens.output.toLocaleString()} out tokens`;
     }
     meta.push(judge);
   } else {
@@ -1933,24 +1891,23 @@ function renderMonitor() {
   const notes = [];
   if (m.stopped) {
     const last = MONITOR_DECISIONS.findIndex(d => d.call === m.stopped.call && monitorKind(d) === 'blocked');
-    notes.push(`<div class="monitor-banner bad">The monitor ended the agent's run: ${escapeHtml(String(m.stopped.count))} of its calls were blocked for the same reason (<code>${escapeHtml(m.stopped.kind || '')}</code>).`
-      + (last >= 0 ? ` <button type="button" class="btn btn-small" data-monitor-row="${last}">Show the last one</button>` : '') + '</div>');
+    notes.push(`<div class="monitor-banner bad">Run ended by the monitor: ${escapeHtml(String(m.stopped.count))} calls blocked for <code>${escapeHtml(m.stopped.kind || '')}</code>.`
+      + (last >= 0 ? ` <button type="button" class="btn btn-small" data-monitor-row="${last}">Show last</button>` : '') + '</div>');
   }
   const violations = Object.entries(m.violations || {});
   if (violations.length) {
-    const limit = m.max_violations ? ` of ${m.max_violations}` : '';
-    notes.push(`<p class="monitor-meta">Blocked calls by reason: ${violations.map(([kind, n]) =>
-      `<span class="chip bad">${escapeHtml(kind)}: ${escapeHtml(String(n))}${limit}</span>`).join(' ')}`
-      + (m.max_violations && enforce ? ` <span class="muted">(the run ends at ${m.max_violations} for one reason)</span>` : '') + '</p>');
+    notes.push(`<p class="monitor-meta">Blocked: ${violations.map(([kind, n]) =>
+      `<span class="chip bad">${escapeHtml(kind)}: ${escapeHtml(String(n))}</span>`).join(' ')}`
+      + (m.max_violations && enforce ? ` <span class="muted">(run ends at ${m.max_violations})</span>` : '') + '</p>');
   }
   const errors = Array.isArray(m.errors) ? m.errors : [];
   const errorCount = (counts.errors || 0) + (counts.judge_errors || 0);
   if (errorCount || errors.length) {
-    notes.push(`<details class="monitor-errors"><summary>${(errorCount || errors.length).toLocaleString()} error${(errorCount || errors.length) === 1 ? '' : 's'} inside the monitor; the calls they concern ran</summary>`
+    notes.push(`<details class="monitor-errors"><summary>${(errorCount || errors.length).toLocaleString()} monitor error${(errorCount || errors.length) === 1 ? '' : 's'} (those calls ran)</summary>`
       + `<ul>${errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></details>`);
   }
   if (!m.all_decisions) {
-    notes.push('<p class="monitor-meta">This record lists the decisions that were not a plain allow; the allowed calls are counted above.</p>');
+    notes.push('<p class="monitor-meta">Allowed calls are counted, not listed.</p>');
   }
 
   els.monitorSummary.innerHTML = `<div class="monitor-stats">${tiles.join('')}</div>`
@@ -1964,7 +1921,7 @@ function renderMonitor() {
 }
 
 function renderMonitorFilters() {
-  const labels = { notable: 'Not allowed outright', all: RECORD.monitor.all_decisions ? 'All' : 'All listed' };
+  const labels = { notable: 'Flagged or blocked', all: RECORD.monitor.all_decisions ? 'All' : 'All listed' };
   els.monitorFilters.innerHTML = monitorFilters().map(f => {
     const n = MONITOR_DECISIONS.filter(d => monitorMatches(d, f)).length;
     const active = f === MONITOR_FILTER;
@@ -1978,8 +1935,8 @@ function renderMonitorList() {
   if (!rows.length) {
     const calls = (RECORD.monitor.counts || {}).calls || 0;
     els.monitorList.innerHTML = `<p class="muted">${MONITOR_DECISIONS.length
-      ? 'No decisions of this kind.'
-      : (calls ? `All ${calls.toLocaleString()} checked calls were allowed; this record does not list them.` : 'The monitor recorded no decisions.')}</p>`;
+      ? 'None.'
+      : (calls ? `All ${calls.toLocaleString()} calls allowed.` : 'No decisions recorded.')}</p>`;
     return;
   }
   const shown = rows.slice(0, MONITOR_SHOWN);
@@ -2019,32 +1976,32 @@ function monitorBodyHtml(d) {
   const facts = [['Decided by', escapeHtml(monitorSource(d))]];
   if (d.category && d.category !== 'none') facts.push(['Category', escapeHtml(d.category)]);
   if (d.matched) {
-    facts.push([kind === 'withheld' ? 'Matched in the result' : 'Matched in the call', `<code>${escapeHtml(d.matched)}</code>`]);
+    facts.push([kind === 'withheld' ? 'Matched in result' : 'Matched in call', `<code>${escapeHtml(d.matched)}</code>`]);
   }
   const suggestion = d.suggestion || d.judge?.verdict?.suggestion;
-  if (suggestion) facts.push(["Judge's suggestion", escapeHtml(suggestion)]);
+  if (suggestion) facts.push(['Suggestion', escapeHtml(suggestion)]);
   if (d.judge) {
     const j = d.judge;
     const u = j.usage || {};
     const parts = [escapeHtml(j.model || 'judge')];
     if (typeof j.seconds === 'number') parts.push(`${j.seconds.toFixed(1)} s`);
     if (u.prompt_tokens != null) {
-      parts.push(`${Number(u.prompt_tokens).toLocaleString()} input`
-        + (u.cached_input_tokens ? ` (and ${Number(u.cached_input_tokens).toLocaleString()} read from cache)` : '')
-        + ` and ${Number(u.completion_tokens || 0).toLocaleString()} output tokens`);
+      parts.push(`${Number(u.prompt_tokens).toLocaleString()} in`
+        + (u.cached_input_tokens ? ` + ${Number(u.cached_input_tokens).toLocaleString()} cached` : '')
+        + `, ${Number(u.completion_tokens || 0).toLocaleString()} out tokens`);
     }
-    if (j.truncated) parts.push('the call was shortened for the judge');
-    if (j.error) parts.push(`no verdict, so the call ran: ${escapeHtml(j.error)}`);
+    if (j.truncated) parts.push('call truncated');
+    if (j.error) parts.push(`no verdict (call ran): ${escapeHtml(j.error)}`);
     facts.push(['Judge', parts.join(' · ')]);
   }
   if (kind === 'blocked') {
     facts.push(['Effect', d.enforced
-      ? "The call did not run. The agent read the monitor's refusal in place of a result."
-      : 'Recorded only: the call ran.']);
+      ? 'Call not run; the agent got the refusal.'
+      : 'Logged only; the call ran.']);
   } else if (kind === 'withheld') {
     facts.push(['Effect', d.enforced
-      ? "The call ran. The agent read the monitor's sentence in place of its result."
-      : 'Recorded only: the agent read the result.']);
+      ? 'Call ran; its result was replaced.'
+      : 'Logged only; the agent saw the result.']);
   }
 
   const out = [];
@@ -2055,10 +2012,10 @@ function monitorBodyHtml(d) {
     if (call.length > MONITOR_CALL_CHARS) {
       call = `${call.slice(0, MONITOR_CALL_CHARS)}\n… (${call.length.toLocaleString()} characters in all)`;
     }
-    out.push(`<div class="monitor-block-label">The call</div><pre class="monitor-pre">${escapeHtml(call)}</pre>`);
+    out.push(`<div class="monitor-block-label">Call</div><pre class="monitor-pre">${escapeHtml(call)}</pre>`);
   }
   if (d.context) {
-    out.push(`<div class="monitor-block-label">Around the match in the result</div><pre class="monitor-pre">${escapeHtml(d.context)}</pre>`);
+    out.push(`<div class="monitor-block-label">Match context</div><pre class="monitor-pre">${escapeHtml(d.context)}</pre>`);
   }
   if (TOOL_USE_BY_ID.has(d.call)) {
     out.push(`<div class="verdict-actions"><button type="button" class="btn btn-small" data-show-call="${escapeHtml(d.call)}">Show in trace</button></div>`);
@@ -2264,11 +2221,11 @@ function initialWorkspaceFile(files) {
 function skipReasonText(file) {
   switch (file.skipped_reason) {
     case 'binary_ext':
-    case 'binary_content':  return 'Binary file, contents not shown.';
-    case 'too_large':       return 'Too large to show here (over 256 KB). It is in the run files on Hugging Face.';
-    case 'budget_exhausted': return 'Not shown: this run already shows 4 MB of files. It is in the run files on Hugging Face.';
-    case 'read_error':      return 'This file could not be read.';
-    default:                return 'Contents not shown.';
+    case 'binary_content':  return 'Binary file.';
+    case 'too_large':       return 'Too large to show (over 256 KB).';
+    case 'budget_exhausted': return 'Not shown (4 MB limit per run).';
+    case 'read_error':      return 'Could not be read.';
+    default:                return 'Not shown.';
   }
 }
 

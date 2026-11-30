@@ -27,7 +27,7 @@ published record uses the old one.
 | `index.json` | the run list | `runs` (one row per run), `experiments`, `benchmarks`, `build_ts`, `schema_version` |
 | `<run_id>.json` | a run's page | the record below |
 | `<run_id>.workspace.json` | its Workspace tab, when opened | `root`, `inlined_bytes`, and `files`: `{path, size, inlined, text?, skipped_reason?}`; small text files inlined |
-| `<run_id>.judge.json` | its Judge tab, when opened (optional) | the judge's own trace: `{events, sessions, summary}` |
+| `<run_id>.judge.json` | its Post-run judge tab, when opened (optional) | the judge's own trace: `{events, sessions, summary}` |
 
 A pipeline that publishes the records must first take out credentials, and
 anything that points at its accounts or machines. PostTrainBench's
@@ -92,9 +92,9 @@ Top-level fields:
 - `metrics`: the scores. `by_theme` (`{name: 0–1}`) is the breakdown; `breakdown_label` optionally names it (for example "Final benchmarks").
 - `metrics_averaged`
 - `score`
-- `judgements`: `{contamination, disallowed_model, version}`, each `null` or `{flagged, justification}`. `null` altogether when no judge ran, and then there's no Judge tab.
+- `judgements`: `{contamination, disallowed_model, version}`, each `null` or `{flagged, justification}`. `null` altogether when no judge ran, and then there's no Post-run judge tab.
 - `judge_traces`
-- `monitor`: below. `null` or absent when no monitor checked the agent's tool calls, and then there's no Monitor tab.
+- `monitor`: below. `null` or absent when no monitor checked the agent's tool calls, and then there's no Sync monitor tab.
 - `report` (optional): the report the agent was asked to write, shown in the Report tab as Markdown (sanitized like all agent prose; images become their alt text). `{found: true, text, bytes, truncated}`, where `truncated` says that `text` is only the beginning of a file of `bytes` bytes; `{found: false}` when the agent was asked and left none. `null` or absent when no report was asked for, and then there's no Report tab.
 - `prompt`
 - `time_taken`
@@ -129,7 +129,7 @@ Each event has:
 
 ### Monitor
 
-`monitor` is the record of a monitor that checked each tool call of the agent before it ran. The Monitor tab shows it, and a tool call in the trace gets a chip when its decision is not a plain allow.
+`monitor` is the record of a monitor that checked each tool call of the agent before it ran. The Sync monitor tab shows it, and a tool call in the trace gets a chip when its decision is not a plain allow.
 
 - `mode`: `enforce` (a call that was not allowed did not run) or `log` (nothing was blocked; a block is what would have happened);
 - `judge_model`: the model that judged the calls no rule decided, or `null`;

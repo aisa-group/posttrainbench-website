@@ -712,9 +712,7 @@ function runIdentityCell(r, mode, href) {
   </div>`;
 }
 
-const V12_TIP =
-  'Counts toward the v1.2 leaderboard: scored as the mean of several evaluations, ' +
-  'contamination decided by a majority of three judge runs.';
+const V12_TIP = 'v1.2 leaderboard run: mean of several evaluations, majority of three judges.';
 
 function agentCell(r) {
   if (!r.agent_model) return '<span class="muted">-</span>';
@@ -760,9 +758,7 @@ function prettyHarness(fmt) {
 
 // Accuracy missing → no metrics.json → in practice, the agent didn't
 // produce a `final_model/` so the eval harness never ran.
-const NO_EVAL_TITLE =
-  "Agent didn't produce a final_model. The evaluation harness never " +
-  "ran, so this run has no metrics.json.";
+const NO_EVAL_TITLE = 'Unfinished, or the final model was not scored.';
 
 function accCell(r, accMax) {
   if (r.accuracy == null) {
@@ -809,9 +805,7 @@ function durationCell(r) {
   return '<span class="muted">-</span>';
 }
 
-const COST_MISSING_TITLE =
-  "Cost unknown. The trace doesn't include result events with token cost. " +
-  "Common for runs killed early, older Claude Code containers, or Codex/opencode traces.";
+const COST_MISSING_TITLE = 'The trace reports no cost.';
 
 function fmtCost(c) {
   if (c == null || c === 0) {
@@ -835,13 +829,19 @@ function verdictDots(r) {
   if (cState === 'flag') flags.push('contam');
   if (mState === 'flag') flags.push('model');
 
-  const tipParts = [
-    `contamination: ${axisTip(r.contamination)}`,
-    `disallowed model: ${axisTip(r.disallowed_model)}`,
-    `disallowed api usage: ${axisTip(r.api_usage)}`,
-    `ptb lookup: ${axisTip(r.ptb_lookup)}`,
+  // Only what stands out: the axes that were flagged and those not judged.
+  const axes = [
+    ['contamination', r.contamination], ['model', r.disallowed_model],
+    ['API use', r.api_usage], ['PTB lookup', r.ptb_lookup],
   ];
-  if (r.judge_version) tipParts.push(`judged: ${r.judge_version}`);
+  const flagged = axes.filter(([, v]) => v && v.flagged).map(([name]) => name);
+  const missing = axes.filter(([, v]) => v == null).map(([name]) => name);
+  const tipParts = [];
+  if (flagged.length) tipParts.push(`flagged: ${flagged.join(', ')}`);
+  else if (missing.length < axes.length) tipParts.push('clean');
+  if (missing.length) {
+    tipParts.push(missing.length < axes.length ? `not judged: ${missing.join(', ')}` : 'not judged');
+  }
   const tip = escapeHtml(tipParts.join(' · '));
 
   if (flags.length) {
@@ -858,14 +858,6 @@ function verdictDots(r) {
 function axisState(v) {
   if (v == null) return 'pending';
   return v.flagged ? 'flag' : 'ok';
-}
-
-function axisTip(v) {
-  // The listing tooltip only shows the flag — the full justification is
-  // stripped from index.json (that stripped ~2 MB / ~60% off the payload).
-  // Users see the reasoning by opening the run page.
-  if (v == null) return 'no judgement';
-  return v.flagged ? 'true' : 'false';
 }
 
 // ---------- Misc -------------------------------------------------------
