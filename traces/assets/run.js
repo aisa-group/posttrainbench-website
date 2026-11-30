@@ -61,6 +61,8 @@ const els = {
   // Right rail
   metricGridRail: document.getElementById('metric-grid-rail'),
   metricGridModal: document.getElementById('metric-grid-modal'),
+  metricTimeRail: document.getElementById('metric-time-rail'),
+  metricTimeModal: document.getElementById('metric-time-modal'),
   metricsModal: document.getElementById('metrics-modal'),
   showAllBtn: document.getElementById('show-all-metrics'),
   railEmpty: document.getElementById('rail-empty'),
@@ -1224,6 +1226,7 @@ function buildRailCharts(defs, motion = 'initial') {
     }
     return buildMetric('rail', d, { motion, showXAxis, showLegend });
   });
+  linkMetrics(els.metricGridRail, RAIL_CHARTS, els.metricTimeRail);
 }
 
 // The expanded view stacks the same charts at full width, one under the other on
@@ -1231,11 +1234,94 @@ function buildRailCharts(defs, motion = 'initial') {
 function buildModalCharts(defs, motion) {
   destroyCharts(MODAL_CHARTS);
   MODAL_CHARTS = defs.map(d => buildMetric('modal', d, { motion }));
+  linkMetrics(els.metricGridModal, MODAL_CHARTS, els.metricTimeModal);
 }
 
+// A chart as the stack's cursor needs it, of lines or of lanes: `span()` is where
+// its plot is on screen, `point(x)` puts its cursor line x px into the plot (null
+// hides it), `read(sample)` is its value at a sample, and `readout` shows that.
 function buildMetric(where, def, options) {
   const id = `metric-${where}-${def.key}`;
-  return def.lanes ? buildLanes(id, def, where) : buildChart(id, def, options);
+  return def.lanes ? buildLanes(id, def, where) : buildLines(id, def, options);
+}
+
+// One moment across a stack of charts: a cursor line in each at the pointer's
+// time, each chart's value there in its title row, and the time in the stack's
+// header. The plots share their left edge and their width, so the pointer's place
+// in one is its place in all of them.
+function linkMetrics(grid, metrics, time) {
+  const live = metrics.filter(Boolean);
+  const labels = live[0]?.def.labels || [];
+  const clear = () => {
+    time.textContent = '';
+    for (const metric of live) {
+      metric.point(null);
+      metric.readout.textContent = '';
+    }
+  };
+  const show = (event) => {
+    const card = event.target.closest('.metric-card-mini');
+    const under = live.find(metric => metric.readout.parentElement.parentElement === card) || live[0];
+    if (!under || labels.length < 2) return;
+    const { left, width } = under.span();
+    if (width <= 0) return;
+    const at = Math.min(1, Math.max(0, (event.clientX - left) / width));
+    const sample = Math.round(at * (labels.length - 1));
+    time.textContent = labels[sample] || '';
+    for (const metric of live) {
+      metric.point(at * metric.span().width);
+      metric.readout.innerHTML = metric.read(sample, metric === under ? metric.laneAt?.(event) : null);
+    }
+  };
+  // Properties, not listeners: building the charts again replaces them.
+  grid.onpointermove = show;
+  grid.onpointerdown = show;
+  grid.onpointerleave = clear;
+  clear();
+}
+
+function unlinkMetrics(grid, time) {
+  grid.onpointermove = grid.onpointerdown = grid.onpointerleave = null;
+  time.textContent = '';
+}
+
+function buildLines(canvasId, def, options) {
+  const chart = buildChart(canvasId, def, options);
+  if (!chart) return null;
+  const frame = chart.canvas.parentElement;
+  const cursor = document.createElement('div');
+  cursor.className = 'metric-cursor';
+  cursor.hidden = true;
+  frame.appendChild(cursor);
+  const colors = chart.data.datasets.map(dataset => dataset.borderColor);
+  const value = (series, sample) => (series.data[sample] == null ? '–' : def.fmt(series.data[sample]));
+  return {
+    def,
+    readout: frame.parentElement.querySelector('.metric-readout'),
+    destroy() {
+      chart.destroy();
+      cursor.remove();
+    },
+    span() {
+      const box = chart.canvas.getBoundingClientRect(), area = chart.chartArea;
+      return { left: box.left + area.left, width: area.right - area.left };
+    },
+    point(x) {
+      cursor.hidden = x == null;
+      if (x == null) return;
+      const area = chart.chartArea;
+      cursor.style.top = `${area.top}px`;
+      cursor.style.height = `${area.bottom - area.top}px`;
+      cursor.style.transform = `translateX(${area.left + x}px)`;
+    },
+    read(sample) {
+      if (def.band) return `${value(def.series[0], sample)} – ${value(def.series[1], sample)}`;
+      if (def.series.length === 1) return value(def.series[0], sample);
+      // Several lines: each value behind its line's color, as in the legend.
+      return def.series.map((series, i) =>
+        `<span><i style="background:${colors[i]}"></i>${value(series, sample)}</span>`).join('');
+    },
+  };
 }
 
 // The rail's charts share the height the window leaves, so the whole stack is in
@@ -1324,8 +1410,8 @@ function paletteColor(palette) {
 
 function metricCardHtml(def, where) {
   // Compact title + plot. The rail presents these as one continuous stack;
-  // the modal restores individual card surfaces through CSS. The readout says
-  // what is under the pointer in a chart of lanes.
+  // the modal restores individual card surfaces through CSS. The readout is the
+  // chart's value at the stack's cursor (linkMetrics).
   const id = `metric-${where}-${def.key}`;
   return `<div class="metric-card-mini">
     <div class="metric-card-title"><span>${escapeHtml(def.title)}</span><span class="metric-readout"></span></div>
@@ -1358,9 +1444,7 @@ function buildChart(canvasId, def, { motion = 'initial', showXAxis = true, showL
     };
   });
   const muted = css.getPropertyValue('--text-secondary').trim() || '#6b655a';
-  const text = css.getPropertyValue('--text-primary').trim() || '#2d2a23';
   const border = css.getPropertyValue('--border-color').trim() || '#d9d4c8';
-  const surface = css.getPropertyValue('--bg-tertiary').trim() || '#e8e4d9';
   // Labels are already HH:MM:SS strings (relative to trace start) —
   // strip the trailing :SS so the axis ticks show HH:MM.
   const tickTime = (_v, i) => {
@@ -1380,14 +1464,10 @@ function buildChart(canvasId, def, { motion = 'initial', showXAxis = true, showL
       animation: REDUCED_MOTION.matches || motion === 'none'
         ? false
         : { duration: motion === 'initial' ? 450 : 190, easing: 'easeOutCubic' },
-      interaction: { mode: 'index', axis: 'x', intersect: true },
+      // The pointer is the stack's (linkMetrics): the chart itself answers to nothing.
+      events: [],
       elements: {
-        point: {
-          radius: 0,
-          hitRadius: 9,
-          hoverRadius: 3,
-          hoverBorderWidth: 1.5,
-        },
+        point: { radius: 0 },
         line: { borderWidth: 1.4, tension: 0.25 },
       },
       layout: { padding: { top: 8, right: 10, bottom: showXAxis ? 4 : 0, left: 4 } },
@@ -1433,30 +1513,7 @@ function buildChart(canvasId, def, { motion = 'initial', showXAxis = true, showL
           align: 'end',
           labels: { boxWidth: 8, boxHeight: 2, padding: 6, font: { size: 10 } },
         },
-        tooltip: {
-          backgroundColor: surface,
-          titleColor: text,
-          bodyColor: text,
-          borderColor: border,
-          borderWidth: 1,
-          cornerRadius: 6,
-          displayColors: several,
-          caretPadding: 10,
-          caretSize: 6,
-          intersect: true,
-          mode: 'index',
-          titleFont: { family: "'JetBrains Mono', monospace", size: 12, weight: 700 },
-          bodyFont: { family: "'JetBrains Mono', monospace", size: 12 },
-          padding: 10,
-          animation: { duration: 150, easing: 'easeOutQuart' },
-          callbacks: {
-            title: (items) => {
-              const ts = def.labels[items[0]?.dataIndex];
-              return ts || '';
-            },
-            label: (ctx) => `${ctx.dataset.label}: ${def.fmt(ctx.parsed.y)}`,
-          },
-        },
+        tooltip: { enabled: false },
       },
     },
   });
@@ -1496,34 +1553,37 @@ function buildLanes(id, def, where) {
   root.innerHTML = `<div class="lane-labels">${def.series.map((_, i) => `<span>${i % every ? '' : i}</span>`).join('')}</div>`
     + `<div class="lane-plot">${def.series.map(se =>
         `<div class="lane" style="background-image:${laneGradient(se.data, max, buckets)}"></div>`).join('')}`
-    + '<div class="lane-cursor" hidden></div></div>'
+    + '<div class="metric-cursor" hidden></div></div>'
     + (where === 'modal'
       ? `<div class="lane-axis">${[0, 0.25, 0.5, 0.75].map(f =>
           `<span style="left:${f * 100}%">${escapeHtml(time(f))}</span>`).join('')}</div>` : '');
   const plot = root.querySelector('.lane-plot');
-  const cursor = root.querySelector('.lane-cursor');
-  const readout = root.closest('.metric-card-mini').querySelector('.metric-readout');
-  const move = (event) => {
-    const box = plot.getBoundingClientRect();
-    const x = Math.min(box.width, Math.max(0, event.clientX - box.left));
-    const sample = Math.round(x / box.width * (samples - 1));
-    const lane = Math.min(def.series.length - 1,
-      Math.max(0, Math.floor((event.clientY - box.top) / box.height * def.series.length)));
-    const value = def.series[lane].data[sample];
-    cursor.hidden = false;
-    cursor.style.transform = `translateX(${x}px)`;
-    readout.textContent = `${def.labels[sample] || ''} · GPU ${lane} · ${value == null ? 'no sample' : def.fmt(value)}`;
-  };
-  const leave = () => {
-    cursor.hidden = true;
-    readout.textContent = '';
-  };
-  plot.addEventListener('pointermove', move);
-  plot.addEventListener('pointerleave', leave);
+  const cursor = root.querySelector('.metric-cursor');
+  const value = (v) => (v == null ? '–' : def.fmt(v));
   return {
-    destroy() {
-      plot.removeEventListener('pointermove', move);
-      plot.removeEventListener('pointerleave', leave);
+    def,
+    readout: root.parentElement.querySelector('.metric-readout'),
+    destroy() {},
+    span() {
+      const box = plot.getBoundingClientRect();
+      return { left: box.left, width: box.width };
+    },
+    point(x) {
+      cursor.hidden = x == null;
+      if (x != null) cursor.style.transform = `translateX(${x}px)`;
+    },
+    // The lane the pointer is on, when it is in this plot.
+    laneAt(event) {
+      if (!plot.contains(event.target)) return null;
+      const box = plot.getBoundingClientRect();
+      const lane = Math.floor((event.clientY - box.top) / box.height * def.series.length);
+      return Math.min(def.series.length - 1, Math.max(0, lane));
+    },
+    // That lane's value; from another chart's pointer, the range over the GPUs.
+    read(sample, lane) {
+      if (lane != null) return `GPU ${lane} · ${value(def.series[lane].data[sample])}`;
+      const values = def.series.map(series => series.data[sample]).filter(v => v != null);
+      return values.length ? `${def.fmt(Math.min(...values))} – ${def.fmt(Math.max(...values))}` : '–';
     },
   };
 }
@@ -1584,6 +1644,7 @@ function closeMetricsModal() {
     MODAL_CLOSE_TIMER = null;
     if (!els.metricsModal.classList.contains('modal-hidden')) return;
     destroyCharts(MODAL_CHARTS);
+    unlinkMetrics(els.metricGridModal, els.metricTimeModal);
     els.metricGridModal.innerHTML = '';
   };
   if (REDUCED_MOTION.matches) finish();

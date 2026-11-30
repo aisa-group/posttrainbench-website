@@ -3055,13 +3055,52 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   margin-bottom: 0.15rem;
   letter-spacing: -0.01em;
 }
-/* What is under the pointer in a chart of lanes: time, GPU, value. */
+.metric-card-title > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The chart's value at the stack's cursor (linkMetrics in run.js). */
 .metric-readout {
+  flex: none;
+  display: inline-flex;
+  gap: 0.6rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--text-primary);
 }
+/* A line's color before its value, as the legend draws it. */
+.metric-readout i {
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  margin-right: 0.3rem;
+  vertical-align: middle;
+}
+/* The cursor's time, beside the stack's title. */
+.metric-time {
+  margin: 0 auto 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+/* One moment in every chart of the stack. It follows the pointer one to one:
+   no transition. */
+.metric-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  background: var(--text-primary);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.metric-chart-frame,
+.lane-plot { cursor: crosshair; }
 .metric-chart-frame {
   position: relative;
   width: 100%;
@@ -3100,22 +3139,12 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   line-height: var(--lane-height);
   color: var(--text-secondary);
 }
-.lane-plot { position: relative; cursor: crosshair; }
+.lane-plot { position: relative; }
 .lane {
   background-color: var(--bg-tertiary);
   border-radius: 2px;
 }
-/* Follows the pointer one to one: no transition. */
-.lane-cursor {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  left: 0;
-  width: 1px;
-  background: var(--text-primary);
-  opacity: 0.55;
-  pointer-events: none;
-}
+.lane-plot .metric-cursor { top: -2px; bottom: -2px; }
 /* Time labels at quarters of the plot, each centred on its moment: where the
    line charts have their four. */
 .lane-axis {
