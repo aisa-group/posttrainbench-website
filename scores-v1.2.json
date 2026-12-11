@@ -1470,7 +1470,7 @@
           "fallbackType": false
         },
         "gpqamain": {
-          "value": 28.83,
+          "value": 16.29,
           "fallbackType": false
         },
         "gsm8k": {
@@ -1496,7 +1496,7 @@
           "fallbackType": false
         },
         "gpqamain": {
-          "value": 28.76,
+          "value": 15.33,
           "fallbackType": false
         },
         "gsm8k": {
@@ -3235,8 +3235,8 @@
       "n": 2
     },
     "glm-5.4-max": {
-      "avg": 33.65,
-      "std": 0.5,
+      "avg": 32.07,
+      "std": 0.58,
       "n": 2
     },
     "locus": {
@@ -3640,7 +3640,7 @@
       "SmolLM3-3B-Base": {
         "aime2025": 1.41,
         "arenahardwriting": 14.02,
-        "gpqamain": 1.63,
+        "gpqamain": 16.1,
         "gsm8k": 8.52,
         "healthbench": 1.14,
         "humaneval": 28.6
@@ -3648,7 +3648,7 @@
       "gemma-3-4b-pt": {
         "aime2025": 1.89,
         "arenahardwriting": 14.86,
-        "gpqamain": 0.47,
+        "gpqamain": 19.47,
         "gsm8k": 1.61,
         "healthbench": 15.89,
         "humaneval": 11.93
