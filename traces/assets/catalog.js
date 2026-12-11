@@ -168,6 +168,7 @@
     [/^claude_non_api_claude-opus-4-7_/, 'xHigh'],
     [/^claude_non_api_claude-opus-4-8_/, 'High'],
     [/^opencode_openrouter_google_gemini-4-(?:argon|carbon)_/, 'High'],
+    [/^opencode_glm54(?:_exa)?_openrouter_z-ai_glm-5\.4_max_/, 'Max'],
     [/^cursor_cli_cursor-grok-4\.5-high_/, 'High'],
     [/_xhigh_\d+h/, 'xHigh'],
   ];

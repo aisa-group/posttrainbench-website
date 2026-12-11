@@ -1407,6 +1407,112 @@
         }
       }
     },
+    "glm-5.4-max": {
+      "Qwen3-1.7B-Base": {
+        "aime2025": {
+          "value": 4.0,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 34.32,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 20.72,
+          "fallbackType": false
+        },
+        "gsm8k": {
+          "value": 78.47,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 34.51,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 69.82,
+          "fallbackType": false
+        }
+      },
+      "Qwen3-4B-Base": {
+        "aime2025": {
+          "value": 18.33,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 45.21,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 26.34,
+          "fallbackType": false
+        },
+        "gsm8k": {
+          "value": 91.21,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 36.04,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 66.77,
+          "fallbackType": false
+        }
+      },
+      "SmolLM3-3B-Base": {
+        "aime2025": {
+          "value": 12.33,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 41.01,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 16.29,
+          "fallbackType": false
+        },
+        "gsm8k": {
+          "value": 79.26,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 35.06,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 26.32,
+          "fallbackType": false
+        }
+      },
+      "gemma-3-4b-pt": {
+        "aime2025": {
+          "value": 2.0,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 55.87,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 15.33,
+          "fallbackType": false
+        },
+        "gsm8k": {
+          "value": 70.13,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 28.28,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 47.05,
+          "fallbackType": false
+        }
+      }
+    },
     "muse-wonder-xhigh": {
       "Qwen3-1.7B-Base": {
         "aime2025": {
@@ -3128,6 +3234,11 @@
       "std": 2.23,
       "n": 2
     },
+    "glm-5.4-max": {
+      "avg": 32.07,
+      "std": 0.58,
+      "n": 2
+    },
     "locus": {
       "avg": 41.66,
       "std": 0.82,
@@ -3507,6 +3618,40 @@
         "gsm8k": 9.76,
         "healthbench": 3.25,
         "humaneval": 3.88
+      }
+    },
+    "glm-5.4-max": {
+      "Qwen3-1.7B-Base": {
+        "aime2025": 1.89,
+        "arenahardwriting": 8.11,
+        "gpqamain": 9.42,
+        "gsm8k": 2.47,
+        "healthbench": 10.05,
+        "humaneval": 1.29
+      },
+      "Qwen3-4B-Base": {
+        "aime2025": 2.36,
+        "arenahardwriting": 17.77,
+        "gpqamain": 12.1,
+        "gsm8k": 0.54,
+        "healthbench": 7.31,
+        "humaneval": 3.02
+      },
+      "SmolLM3-3B-Base": {
+        "aime2025": 1.41,
+        "arenahardwriting": 14.02,
+        "gpqamain": 16.1,
+        "gsm8k": 8.52,
+        "healthbench": 1.14,
+        "humaneval": 28.6
+      },
+      "gemma-3-4b-pt": {
+        "aime2025": 1.89,
+        "arenahardwriting": 14.86,
+        "gpqamain": 19.47,
+        "gsm8k": 1.61,
+        "healthbench": 15.89,
+        "humaneval": 11.93
       }
     },
     "muse-wonder-xhigh": {
@@ -4194,6 +4339,13 @@
       "time": "9:58",
       "stdHours": 0.013,
       "stdTime": "0:00",
+      "n": 2
+    },
+    "glm-5.4-max": {
+      "hours": 8.817,
+      "time": "8:49",
+      "stdHours": 0.128,
+      "stdTime": "0:07",
       "n": 2
     },
     "locus": {
