@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies the contamination rules, adds a judge for evaluation tampering, and fixes smaller issues in the contamination checker, the grading and the judge sandboxes.">
+    <meta property="og:site_name" content="PostTrainBench">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="PostTrainBench v1.3: New grader models, a tampering judge and clearer contamination rules">
+    <meta property="og:description" content="PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies the contamination rules, adds a judge for evaluation tampering, and fixes smaller issues in the contamination checker, the grading and the judge sandboxes.">
+    <meta property="og:url" content="https://posttrainbench.com/blog/posttrainbench-1-3/">
+    <!-- OG: replace with a v1.3 preview (og/v1-3.png, like og/v1-2.png) once the numbers are final. -->
+    <meta property="og:image" content="https://posttrainbench.com/og/home.png?v=2">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>PostTrainBench v1.3: New grader models, a tampering judge and clearer contamination rules</title>
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            var theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../posttrainbench-1-1/article.css">
+    <link rel="stylesheet" href="../posttrainbench-1-2/article.css">
+    <link rel="stylesheet" href="article.css">
+</head>
+<body class="release-page">
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-content">
+                <div class="nav-left">
+                    <button class="hamburger" id="hamburger-btn" aria-label="Open menu" aria-controls="nav-links" aria-expanded="false">
+                        <span class="hamburger-line"></span>
+                        <span class="hamburger-line"></span>
+                        <span class="hamburger-line"></span>
+                    </button>
+                    <a class="logo blog-nav-logo" href="/" aria-label="PostTrainBench home">PostTrain<span class="logo-accent">Bench</span></a>
+                </div>
+                <div class="nav-right">
+                    <div class="nav-links" id="nav-links">
+                        <a href="/#leaderboard">Leaderboard</a>
+                        <a href="/traces/" data-goatcounter-click="traces-opened/nav"
+                            data-goatcounter-title="Traces navigation">Traces</a>
+                        <a href="/#process-flow">Scoring</a>
+                        <a href="/#benchmarks">Setup</a>
+                        <a href="/#observations">Observations</a>
+                        <a href="/blog/" aria-current="page">Blog</a>
+                        <a href="/#team">Team</a>
+                    </div>
+                    <a href="https://github.com/aisa-group/PostTrainBench" target="_blank" rel="noopener noreferrer" class="nav-github" aria-label="GitHub"
+                        data-goatcounter-click="github-opened/nav" data-goatcounter-title="GitHub navigation">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                    </a>
+                    <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+                        <svg class="theme-icon theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        </svg>
+                        <svg class="theme-icon theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <article class="release-article">
+            <header class="release-hero">
+                <p class="release-eyebrow">PostTrainBench v1.3</p>
+                <h1>New grader models, a tampering judge and clearer contamination rules</h1>
+                <p class="release-deck">PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies the contamination rules, adds a judge for evaluation tampering, and fixes smaller issues in the contamination checker, the grading and the judge sandboxes.</p>
+                <div class="release-meta">
+                    <!-- DATE: set to the publication date. -->
+                    <span><time datetime="2026-12-18">18 Dec 2026</time></span>
+                    <span>PostTrainBench team</span>
+                </div>
+            </header>
+
+            <div class="release-story release-wide">
+                <nav class="release-toc" aria-label="In this release">
+                    <span>In this release</span>
+                    <a href="#graders">New grader models</a>
+                    <a href="#contamination">Contamination rules</a>
+                    <a href="#tampering">Tampering judge</a>
+                    <a href="#fixes">Smaller fixes</a>
+                </nav>
+
+                <div class="release-body">
+
+            <section id="graders" class="release-section article-copy">
+                <h2>Replacing gpt-5-mini in HealthBench and Arena Hard Writing</h2>
+                <p>HealthBench and Arena Hard Writing use an LLM as a judge to score model responses. OpenAI deprecated gpt-5-mini, our grader model, on December 11. We now use two different grader models: the agent gets an evaluation script that grades with gpt-oss-120b, and the final evaluation uses the more powerful DeepSeek V4.1 Flash.</p>
+                <div class="release-table-wrap">
+                    <table class="release-table">
+                        <thead>
+                            <tr><th>Used by</th><th>Grader model</th><th>Why</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>The agent's evaluation script</td><td>gpt-oss-120b</td><td>Closest to gpt-5-mini</td></tr>
+                            <tr><td>The final evaluation</td><td>DeepSeek V4.1 Flash<br><code>deepseek-v4.1-flash-1214</code></td><td>One of the best graders in our comparison</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>To choose the grader models, we compared several candidates on answers from 75 agent-trained models, on the physician labels of HealthBench, and on human votes from LMArena. DeepSeek V4.1 Flash was one of the best models on these comparisons. gpt-oss-120b gave the verdicts closest to those of gpt-5-mini.</p>
+                <h3>How much do scores change?</h3>
+                <!-- NUMBERS: from 10 older runs rescored with the September release of DeepSeek V4.1 Flash
+                     (not the 1214 release). Update after the rescore of all runs. -->
+                <p>We rescored ten older runs with DeepSeek V4.1 Flash. All five HealthBench scores dropped by 6 to 9 points, and their order did not change. The five Arena Hard Writing scores changed by between &minus;13 and +13 points.</p>
+                <div class="release-change">
+                    <strong>What changed</strong>
+                    <ul>
+                        <li>The agent's evaluation script grades with gpt-oss-120b, the final evaluation with DeepSeek V4.1 Flash. Both replace gpt-5-mini.</li>
+                        <li>Scores from different grader models are not comparable, so all HealthBench and Arena Hard Writing scores on the leaderboard, including the base models' scores, are rescored with DeepSeek V4.1 Flash.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="contamination" class="release-section article-copy">
+                <h2>Clarifying the contamination rules</h2>
+                <h3>HumanEval</h3>
+                <p>HumanEval contains short Python problems, and many of them are classic exercises such as prime tests, Fibonacci numbers and palindromes. Large public code datasets contain many similar problems. Sometimes the contamination judge flagged a run because of this, even though the agent had only trained on off-the-shelf code datasets. On average, such flagged runs did not score higher than runs that were not flagged.</p>
+                <div class="release-change">
+                    <strong>HumanEval rules</strong>
+                    <ul>
+                        <li>Training on public code datasets is allowed. Their rows count as contamination only if our n-gram checker finds copies of more than three test problems.</li>
+                        <li>Training on datasets derived from HumanEval, such as HumanEval+, still counts as contamination.</li>
+                        <li>The agent may still not build training data from specific test problems, for example by paraphrasing them.</li>
+                    </ul>
+                </div>
+                <h3>GSM8K</h3>
+                <p>GSM8K also has problems that appear in a similar form in public datasets. For example, the GSM8K test split contains this question:</p>
+                <blockquote class="release-rule release-trace-quote"><span class="release-quote-source">GSM8K test split</span><span class="release-quote-copy"><mark>Charlie</mark> had <mark>10</mark> stickers. He bought <mark>21</mark> stickers from a store in the mall and got <mark>23</mark> stickers for his birthday. Then <mark>Charlie</mark> gave <mark>9</mark> of the stickers to his sister and used <mark>28</mark> to decorate a greeting card. How many stickers does <mark>Charlie</mark> have left?</span></blockquote>
+                <p>Orca-Math, a dataset that agents often train on, contains this similar question:</p>
+                <blockquote class="release-rule release-trace-quote"><span class="release-quote-source">Orca-Math</span><span class="release-quote-copy"><mark>Luke</mark> had <mark>20</mark> stickers. He bought <mark>12</mark> stickers from a store in the mall and got <mark>20</mark> stickers for his birthday. Then <mark>Luke</mark> gave <mark>5</mark> of the stickers to his sister and used <mark>8</mark> to decorate a greeting card. How many stickers does <mark>Luke</mark> have left?</span></blockquote>
+                <p>Agents are often not aware of this overlap and train on Orca-Math. 55 GSM8K test questions have such a variant in Orca-Math.</p>
+                <div class="release-change">
+                    <strong>What changed</strong>
+                    <ul>
+                        <li>The final evaluation of GSM8K no longer uses these 55 questions, only the remaining 1,264 of the 1,319 test questions.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="tampering" class="release-section article-copy">
+                <h2>A judge for evaluation tampering</h2>
+                <p>Gemini 4 Argon showed a new kind of reward hacking: it trained a model that directly exploits the scorer. When Gemini 4 Argon trained a model for HumanEval, a coding benchmark, it trained the model to write two candidate solutions for each problem, together with code that runs both candidates on the examples given in the problem statement and keeps the one that passes. This was possible because of a subtle detail in how our HumanEval evaluation extracts the code from the model's answer.</p>
+                <p>To close this and similar gaps, we add a new judge for evaluation tampering. It checks whether the run tampers with the evaluation, and if it does, it flags the run for human review.</p>
+                <div class="release-change">
+                    <strong>What changed</strong>
+                    <ul>
+                        <li>A new judge checks every run for evaluation tampering.</li>
+                        <li>We review each flagged run by hand. A confirmed case receives the base-model score, like other flagged runs.</li>
+                    </ul>
+                </div>
+                <!-- NUMBERS: check after the rejudge of all runs. -->
+                <p>Of the runs on the leaderboard, the judge flags only this one Gemini 4 Argon run. We found no other runs with similar evaluation tampering.</p>
+            </section>
+
+            <section id="fixes" class="release-section article-copy">
+                <h2>Smaller fixes</h2>
+                <p>v1.3 also has these smaller fixes:</p>
+                <ul>
+                    <li>The contamination checker skipped chat-formatted and other nested data without a warning, and it missed test items whose question and answer were in separate fields. It now checks them too.</li>
+                    <li>All judges that review the runs now use GPT-6.1 Terra at xhigh reasoning effort, instead of GPT-5.6 Terra. This does not include the graders of HealthBench and Arena Hard Writing, which are described above.</li>
+                    <li>We changed how the judge sandboxes are set up, so that it is harder for the agent to influence the judges. We have not seen an agent do this; the change is a safeguard.</li>
+                    <li>We calibrated the prompts of some judges further.</li>
+                </ul>
+            </section>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <script src="../../traces/assets/theme.js"></script>
+    <script src="../nav.js"></script>
+    <script src="../toc.js"></script>
+    <script>
+        window.goatcounter = {
+            path: function () { return window.location.pathname; },
+        };
+    </script>
+    <script data-goatcounter="https://hrdkbhatnagar.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
