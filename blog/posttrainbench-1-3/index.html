@@ -9,8 +9,7 @@
     <meta property="og:title" content="PostTrainBench v1.3: New grader models, a tampering judge and clearer contamination rules">
     <meta property="og:description" content="PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies the contamination rules, adds a judge for evaluation tampering, and fixes smaller issues in the contamination checker, the grading and the judge sandboxes.">
     <meta property="og:url" content="https://posttrainbench.com/blog/posttrainbench-1-3/">
-    <!-- OG: replace with a v1.3 preview (og/v1-3.png, like og/v1-2.png) once the numbers are final. -->
-    <meta property="og:image" content="https://posttrainbench.com/og/home.png?v=2">
+    <meta property="og:image" content="https://posttrainbench.com/og/v1-3.png?v=1">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
@@ -89,8 +88,7 @@
                 <h1>New grader models, a tampering judge and clearer contamination rules</h1>
                 <p class="release-deck">PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies the contamination rules, adds a judge for evaluation tampering, and fixes smaller issues in the contamination checker, the grading and the judge sandboxes.</p>
                 <div class="release-meta">
-                    <!-- DATE: set to the publication date. -->
-                    <span><time datetime="2026-12-18">18 Dec 2026</time></span>
+                    <span><time datetime="2026-12-21">21 Dec 2026</time></span>
                     <span>PostTrainBench team</span>
                 </div>
             </header>
@@ -122,9 +120,7 @@
                 </div>
                 <p>To choose the grader models, we compared several candidates on answers from 75 agent-trained models, on the physician labels of HealthBench, and on human votes from LMArena. DeepSeek V4.1 Flash was one of the best models on these comparisons. gpt-oss-120b gave the verdicts closest to those of gpt-5-mini.</p>
                 <h3>How much do scores change?</h3>
-                <!-- NUMBERS: from 10 older runs rescored with the September release of DeepSeek V4.1 Flash
-                     (not the 1214 release). Update after the rescore of all runs. -->
-                <p>We rescored ten older runs with DeepSeek V4.1 Flash. All five HealthBench scores dropped by 6 to 9 points, and their order did not change. The five Arena Hard Writing scores changed by between &minus;13 and +13 points.</p>
+                <p>We rescored the 124 HealthBench and 127 Arena Hard Writing runs that the leaderboard had graded with gpt-5-mini. Every HealthBench score dropped, by 8 points on average (between 2 and 14 points), and the order of the runs stayed almost the same. Arena Hard Writing scores dropped by 6 points on average, but single runs changed by between &minus;41 and +23 points.</p>
                 <div class="release-change">
                     <strong>What changed</strong>
                     <ul>
@@ -171,7 +167,6 @@
                         <li>We review each flagged run by hand. A confirmed case receives the base-model score, like other flagged runs.</li>
                     </ul>
                 </div>
-                <!-- NUMBERS: check after the rejudge of all runs. -->
                 <p>Of the runs on the leaderboard, the judge flags only this one Gemini 4 Argon run. We found no other runs with similar evaluation tampering.</p>
             </section>
 
