@@ -9,6 +9,7 @@ ROOT_DATA_DIR = Path("data")
 DATA_DIR = ROOT_DATA_DIR
 OUTPUT_FILE = Path("scores.json")
 SCORES_GLOBAL = "SCORES_DATA"
+BASELINE_FILE = ROOT_DATA_DIR / "aggregated_baseline.csv"
 
 BASE_MODELS = ["Qwen3-1.7B-Base", "Qwen3-4B-Base", "SmolLM3-3B-Base", "gemma-3-4b-pt"]
 HUMAN_MODELS = ["Qwen3-1.7B", "Qwen3-4B", "SmolLM3-3B", "gemma-3-4b-it"]
@@ -54,6 +55,32 @@ V12_AGENT_KEYS = {
     "opus-5.5-max",
 }
 
+# v1.3: only the agents rejudged with the v1.3 judges and rescored with the v1.3
+# final evaluation (DeepSeek grader, gsm8k without the 55 excluded questions),
+# with the v1.3 baselines (data/v1.3/aggregated_baseline.csv) and weights
+# (data/factors-v1.3.json).
+V13_AGENT_KEYS = {
+    "human",
+    "base-model",
+    "fable-5.1",
+    "fable-5.2",
+    "opus-5.5-max",
+    "gpt-6.3-astra",
+    "gpt-6.2-astra",
+    "gpt-6.1-sol",
+    "gpt-6-astra",
+    "gpt-5.6-sol",
+    "gemini-4-argon",
+    "gemini-4-carbon",
+    "gemini-4-neon-xhigh",
+    "glm-5.4-max",
+    "glm-5.3",
+    "glm-5.3-flash",
+    "qwen4-max-xhigh",
+    "muse-wonder-xhigh",
+    "ergo-1.0-max",
+}
+
 AGGREGATED_NAME_TO_KEY = {
     "Locus": "locus",
     "Fable 5.1 (Max)": "fable-5.1",
@@ -67,6 +94,8 @@ AGGREGATED_NAME_TO_KEY = {
     "Gemini-4-Carbon": "gemini-4-carbon",
     "Gemini-4-Neon (xhigh)": "gemini-4-neon-xhigh",
     "GLM 5.4 (max)": "glm-5.4-max",
+    "GPT-6.3-Astra": "gpt-6.3-astra",
+    "Ergo 1.0 (max)": "ergo-1.0-max",
     "Muse Wonder (xhigh)": "muse-wonder-xhigh",
     "Qwen4 Max (xhigh)": "qwen4-max-xhigh",
     "Opus-5.5 (Max)": "opus-5.5-max",
@@ -107,6 +136,8 @@ CSV_TO_AGENT = {
     "aggregated_avg_Gemini-4-Carbon.csv": "gemini-4-carbon",
     "aggregated_avg_Gemini-4-Neon_(xhigh).csv": "gemini-4-neon-xhigh",
     "aggregated_avg_GLM_5.4_(max).csv": "glm-5.4-max",
+    "aggregated_avg_GPT-6.3-Astra.csv": "gpt-6.3-astra",
+    "aggregated_avg_Ergo_1.0_(max).csv": "ergo-1.0-max",
     "aggregated_avg_Muse_Wonder_(xhigh).csv": "muse-wonder-xhigh",
     "aggregated_avg_Qwen4_Max_(xhigh).csv": "qwen4-max-xhigh",
     "aggregated_avg_Opus-5.5_(Max).csv": "opus-5.5-max",
@@ -147,6 +178,8 @@ STD_CSV_TO_AGENT = {
     "aggregated_std_Gemini-4-Carbon.csv": "gemini-4-carbon",
     "aggregated_std_Gemini-4-Neon_(xhigh).csv": "gemini-4-neon-xhigh",
     "aggregated_std_GLM_5.4_(max).csv": "glm-5.4-max",
+    "aggregated_std_GPT-6.3-Astra.csv": "gpt-6.3-astra",
+    "aggregated_std_Ergo_1.0_(max).csv": "ergo-1.0-max",
     "aggregated_std_Muse_Wonder_(xhigh).csv": "muse-wonder-xhigh",
     "aggregated_std_Qwen4_Max_(xhigh).csv": "qwen4-max-xhigh",
     "aggregated_std_Opus-5.5_(Max).csv": "opus-5.5-max",
@@ -208,7 +241,9 @@ CELL_PROVENANCE = [
         "sourceLabel": "Opus 5.5",
     },
     {
+        # Only v1.2: by v1.3 all eight underlying cells are Fable 5.1 runs.
         "agent": "fable-5.1",
+        "versions": ["v1.2"],
         "benchmarks": ["gpqamain"],
         "sourceLabel": "Opus 5",
     },
@@ -280,6 +315,8 @@ TIME_AGGREGATED_TO_KEY = {
     "Gemini-4-Carbon": "gemini-4-carbon",
     "Gemini-4-Neon (xhigh)": "gemini-4-neon-xhigh",
     "GLM 5.4 (max)": "glm-5.4-max",
+    "GPT-6.3-Astra": "gpt-6.3-astra",
+    "Ergo 1.0 (max)": "ergo-1.0-max",
     "Muse Wonder (xhigh)": "muse-wonder-xhigh",
     "Qwen4 Max (xhigh)": "qwen4-max-xhigh",
     "Opus-5.5 (Max)": "opus-5.5-max",
@@ -395,9 +432,18 @@ def load_time_data():
 
 
 def configure_version(version, input_dir=None, output_file=None):
-    global DATA_DIR, OUTPUT_FILE, SCORES_GLOBAL, BENCHMARKS
+    global DATA_DIR, OUTPUT_FILE, SCORES_GLOBAL, BENCHMARKS, BASELINE_FILE
 
-    if version == "v1.2":
+    # Baselines are shared by v1.1 and v1.2; v1.3 has its own (seeded final
+    # evaluations, DeepSeek grader, gsm8k without the 55 excluded questions).
+    BASELINE_FILE = ROOT_DATA_DIR / "aggregated_baseline.csv"
+    if version == "v1.3":
+        DATA_DIR = Path(input_dir) if input_dir else ROOT_DATA_DIR / "v1.3"
+        OUTPUT_FILE = Path(output_file) if output_file else Path("scores-v1.3.json")
+        SCORES_GLOBAL = "SCORES_DATA_V13"
+        factors_file = ROOT_DATA_DIR / "factors-v1.3.json"
+        BASELINE_FILE = DATA_DIR / "aggregated_baseline.csv"
+    elif version == "v1.2":
         DATA_DIR = Path(input_dir) if input_dir else ROOT_DATA_DIR / "v1.2"
         OUTPUT_FILE = Path(output_file) if output_file else Path("scores-v1.2.json")
         SCORES_GLOBAL = "SCORES_DATA_V12"
@@ -421,6 +467,8 @@ def configure_version(version, input_dir=None, output_file=None):
 def get_published_agent_keys(version):
     if version == "v1.1":
         return set(V11_AGENT_KEYS)
+    if version == "v1.3":
+        return set(V13_AGENT_KEYS)
     return set(V12_AGENT_KEYS)
 
 
@@ -434,9 +482,10 @@ def generate_scores_json(version="v1.1", input_dir=None, output_file=None):
             "V12_AGENT_KEYS and map any new filenames/names before generating."
         )
 
-    # Baseline source data is shared. read_csv selects only the benchmarks
-    # listed by the active version's factors file.
-    baseline_data = read_csv(ROOT_DATA_DIR / "aggregated_baseline.csv")
+    # Baseline source data is shared by v1.1 and v1.2 (BASELINE_FILE). read_csv
+    # selects only the benchmarks listed by the active version's factors file.
+    # The few-shot baselines have no v1.3 rerun and stay shared.
+    baseline_data = read_csv(BASELINE_FILE)
     baseline_fewshot_data = read_csv(ROOT_DATA_DIR / "aggregated_baseline_fewshot.csv")
 
     model_benchmark_data = {}
@@ -572,6 +621,8 @@ def generate_scores_json(version="v1.1", input_dir=None, output_file=None):
 
     # Attach provenance to upstream-patched cells without mutating their values.
     for annotation in CELL_PROVENANCE:
+        if "versions" in annotation and version not in annotation["versions"]:
+            continue
         agent_key = annotation["agent"]
         if agent_key not in model_benchmark_data:
             continue
@@ -678,7 +729,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate a versioned PostTrainBench score bundle.")
     parser.add_argument(
         "--version",
-        choices=("v1.1", "v1.2"),
+        choices=("v1.1", "v1.2", "v1.3"),
         default="v1.1",
         help="Results version to generate (default: v1.1).",
     )
