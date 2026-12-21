@@ -23,7 +23,7 @@ What changed from v1.2:
 - All runs were judged again with the v1.3 judges (contamination, API usage,
   PostTrainBench lookup, evaluation tampering).
 - arenahardwriting and healthbench are graded by DeepSeek V4.1 Flash instead
-  of gpt-5-mini; gsm8k leaves out 55 test questions that Orca-Math also has.
+  of GPT-5 mini; gsm8k leaves out 55 test questions that Orca-Math also has.
 - The baselines are the mean over the seeds of the final evaluation (5 for
   aime2025, 3 for gpqamain, gsm8k and humaneval, 1 for the two writing
   benchmarks), with the same graders and questions as the agents' runs. The

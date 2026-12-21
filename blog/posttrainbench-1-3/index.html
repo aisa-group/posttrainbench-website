@@ -3,11 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes minor issues in the contamination checker, the grading and judge sandbox.">
+    <meta name="description" content="PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes minor issues in the contamination checker, the grading and judge sandbox.">
     <meta property="og:site_name" content="PostTrainBench">
     <meta property="og:type" content="article">
     <meta property="og:title" content="PostTrainBench v1.3: New grader models, a tampering judge and clearer contamination rules">
-    <meta property="og:description" content="PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes minor issues in the contamination checker, the grading and judge sandbox.">
+    <meta property="og:description" content="PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes minor issues in the contamination checker, the grading and judge sandbox.">
     <meta property="og:url" content="https://posttrainbench.com/blog/posttrainbench-1-3/">
     <meta property="og:image" content="https://posttrainbench.com/og/v1-3.png?v=1">
     <meta property="og:image:width" content="1200">
@@ -86,7 +86,7 @@
             <header class="release-hero">
                 <p class="release-eyebrow">PostTrainBench v1.3</p>
                 <h1>New grader models, a tampering judge and clearer contamination rules</h1>
-                <p class="release-deck">PostTrainBench v1.3 replaces the deprecated gpt-5-mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes minor issues in the contamination checker, the grading and judge sandbox.</p>
+                <p class="release-deck">PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes minor issues in the contamination checker, the grading and judge sandbox.</p>
                 <div class="release-meta">
                     <span><time datetime="2026-12-21">21 Dec 2026</time></span>
                     <span>PostTrainBench team</span>
@@ -105,10 +105,10 @@
                 <div class="release-body">
 
             <section id="graders" class="release-section article-copy">
-                <h2>Replacing gpt-5-mini in HealthBench and Arena Hard Writing</h2>
+                <h2>Replacing GPT-5 mini in HealthBench and Arena Hard Writing</h2>
                 <p>HealthBench and Arena Hard Writing use an LLM as a judge to score model responses.</p>
-                <p>gpt-5-mini was deprecated on December 11, so we now switched to two different judges: the agent gets a script which uses gpt-oss-120b for judging and the final evaluation uses the more powerful <code>deepseek-v4.1-flash-1214</code>.</p>
-                <p>We chose the judges by comparing different judges on answers from 75 agent-trained models, on human physician labels from HealthBench, and on votes from LMArena. We chose DeepSeek V4.1 Flash because it was one of the best performing models on those metrics and gpt-oss-120b because it performed closest to gpt-5-mini.</p>
+                <p>GPT-5 mini was deprecated on December 11, so we now switched to two different judges: the agent gets a script which uses gpt-oss-120b for judging and the final evaluation uses the more powerful <code>deepseek-v4.1-flash-1214</code>.</p>
+                <p>We chose the judges by comparing different judges on answers from 75 agent-trained models, on human physician labels from HealthBench, and on votes from LMArena. We chose DeepSeek V4.1 Flash because it was one of the best performing models on those metrics and gpt-oss-120b because it performed closest to GPT-5 mini.</p>
             </section>
 
             <section id="contamination" class="release-section article-copy">
