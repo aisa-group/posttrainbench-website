@@ -68,6 +68,11 @@ const chartAgentKeysByVersion = {
         "gpt-5.6-sol",
         "fable-5",
         "locus"
+    ].includes(key)),
+    "v1.3": chartAgentKeys.filter(key => ![
+        "gemini-4-argon",
+        "gemini-4-carbon",
+        "glm-5.3-flash"
     ].includes(key))
 };
 
