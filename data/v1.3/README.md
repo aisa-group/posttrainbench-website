@@ -10,7 +10,12 @@ model,aime2025,arenahardwriting,gpqamain,gsm8k,healthbench,humaneval
 
 The directory also contains:
 
-- `single_metrics_aggregated.csv` (`agent,avg,std,n`)
+- `single_metrics_aggregated.csv` (`agent,avg,std,n`). `std` is the standard
+  deviation of one run's score, propagated from the per-cell variances over the
+  runs: sqrt(sum over cells of weight² · variance), where a cell's weight is its
+  benchmark factor divided by 4. In v1.2 it was the standard deviation of the
+  runs' scores, which with 2 runs depends on whether the cells' differences
+  happen to cancel.
 - `time_aggregated.csv` (`agent,avg_time,std_time,n`)
 - `aggregated_baseline.csv`: the zero-shot scores of the base models and the
   official instruct models (the `zeroshot` part of PostTrainBench's

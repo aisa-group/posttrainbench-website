@@ -142,6 +142,7 @@
                     <li>All contamination / post-run judges (besides the judges for HealthBench and Arena Hard Writing, which were covered above) now run GPT-6.1 Terra at xhigh reasoning (previously we used GPT-5.6 Terra).</li>
                     <li>Some fixes in how the judge sandboxes are provisioned, which make it harder for the agent to influence the judge (we observed no such behavior, but now we are safeguarding against it).</li>
                     <li>We further calibrated the prompts of some judges.</li>
+                    <li>The standard deviation of the average score is now computed from the variance of each cell (benchmark × base model) across runs: σ = √(Σ<sub>c</sub> w<sub>c</sub>² σ<sub>c</sub>²), with w<sub>c</sub> the cell's weight in the average. Before, it was the standard deviation of the runs' average scores, which with two runs mostly depended on whether the cells' differences happened to cancel out.</li>
                 </ul>
             </section>
                 </div>
