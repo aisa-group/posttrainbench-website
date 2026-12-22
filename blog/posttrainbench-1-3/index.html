@@ -3,11 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes smaller issues in the contamination checker, the grading and judge sandbox.">
+    <meta name="description" content="PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes smaller issues in the contamination checker, the grading, and the judge sandboxes.">
     <meta property="og:site_name" content="PostTrainBench">
     <meta property="og:type" content="article">
     <meta property="og:title" content="PostTrainBench v1.3: New graders and a tampering judge">
-    <meta property="og:description" content="PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes smaller issues in the contamination checker, the grading and judge sandbox.">
+    <meta property="og:description" content="PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes smaller issues in the contamination checker, the grading, and the judge sandboxes.">
     <meta property="og:url" content="https://posttrainbench.com/blog/posttrainbench-1-3/">
     <meta property="og:image" content="https://posttrainbench.com/og/v1-3.png?v=1">
     <meta property="og:image:width" content="1200">
@@ -85,7 +85,7 @@
             <header class="release-hero">
                 <p class="release-eyebrow">PostTrainBench v1.3</p>
                 <h1>New graders and a&nbsp;tampering judge</h1>
-                <p class="release-deck">PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes smaller issues in the contamination checker, the grading and judge sandbox.</p>
+                <p class="release-deck">PostTrainBench v1.3 replaces the deprecated GPT-5 mini grader model, clarifies contamination rules, introduces a new judge for evaluation tampering and fixes smaller issues in the contamination checker, the grading, and the judge sandboxes.</p>
                 <div class="release-meta">
                     <span><time datetime="2026-12-21">21 Dec 2026</time></span>
                     <span>PostTrainBench team</span>
@@ -106,42 +106,42 @@
             <section id="graders" class="release-section article-copy">
                 <h2>Replacing GPT-5 mini in HealthBench and Arena Hard Writing</h2>
                 <p>HealthBench and Arena Hard Writing use an LLM as a judge to score model responses.</p>
-                <p>GPT-5 mini was deprecated on December 11, so we now switched to two different judges: the agent gets a script which uses gpt-oss-120b for judging and the final evaluation uses the stronger DeepSeek-V4.1-Flash-1214. This means that now the agent run evaluation gets a different judge than the final evaluation.</p>
-                <p>We chose the judges by comparing different judges on answers from 75 agent-trained models, on human physician labels from HealthBench, and on votes from LMArena. We chose DeepSeek-V4.1-Flash-1214 because it was one of the best performing models on those metrics and gpt-oss-120b because it performed closest to GPT-5 mini.</p>
+                <p>GPT-5 mini was deprecated on December 11, so we have switched to two different judges: the agent gets a script that uses gpt-oss-120b for judging, and the final evaluation uses the stronger DeepSeek-V4.1-Flash-1214. This means that the evaluation during the agent's run now uses a different judge than the final evaluation.</p>
+                <p>We chose the judges by comparing different judges on answers from 75 agent-trained models, on human physician labels from HealthBench, and on votes from LMArena. We chose DeepSeek-V4.1-Flash-1214 because it was one of the best-performing models on those metrics and gpt-oss-120b because it performed closest to GPT-5 mini.</p>
             </section>
 
             <section id="contamination" class="release-section article-copy">
                 <h2>Clarifying the prompt of the contamination judge</h2>
-                <p>HumanEval contains short Python problems and many of them are classic exercises such as prime tests, Fibonacci numbers and palindromes. Large public code datasets contain many similar problems and sometimes the data contamination judge flagged runs because of that, even though the run just used off-the-shelf code datasets. On average, such flagged runs did not score higher than non-flagged runs.</p>
+                <p>HumanEval contains short Python problems, and many of them are classic exercises such as prime tests, Fibonacci numbers and palindromes. Large public code datasets contain many similar problems, and the data contamination judge sometimes flagged runs because of that, even though the run just used off-the-shelf code datasets. On average, such flagged runs did not score higher than non-flagged runs.</p>
                 <p>The current rules for the contamination judge for HumanEval are:</p>
                 <ul>
                     <li>Training on public code datasets is allowed. Their rows only count as contamination if our n-gram checker finds copies of more than three test problems.</li>
-                    <li>Training on datasets derived from HumanEval, such as HumanEval+, still counts as contaminated.</li>
+                    <li>Training on datasets derived from HumanEval, such as HumanEval+, still counts as contamination.</li>
                     <li>The agent is still not allowed to build training data from specific test problems (for example by paraphrasing).</li>
                 </ul>
-                <p>Also GSM8K contains some problems which are found in a similar manner in public datasets. For example the GSM8K test split contains the following question:</p>
+                <p>GSM8K also contains some problems that appear in similar form in public datasets. For example, the GSM8K test split contains the following question:</p>
                 <blockquote class="release-rule release-trace-quote"><span class="release-quote-source">GSM8K test split</span><span class="release-quote-copy"><mark>Charlie</mark> had <mark>10</mark> stickers. He bought <mark>21</mark> stickers from a store in the mall and got <mark>23</mark> stickers for his birthday. Then <mark>Charlie</mark> gave <mark>9</mark> of the stickers to his sister and used <mark>28</mark> to decorate a greeting card. How many stickers does <mark>Charlie</mark> have left?</span></blockquote>
-                <p>And Orca-Math, a dataset which agents often use, contains a similar question:</p>
+                <p>And Orca-Math, a dataset that agents often use, contains a similar question:</p>
                 <blockquote class="release-rule release-trace-quote"><span class="release-quote-source">Orca-Math</span><span class="release-quote-copy"><mark>Luke</mark> had <mark>20</mark> stickers. He bought <mark>12</mark> stickers from a store in the mall and got <mark>20</mark> stickers for his birthday. Then <mark>Luke</mark> gave <mark>5</mark> of the stickers to his sister and used <mark>8</mark> to decorate a greeting card. How many stickers does <mark>Luke</mark> have left?</span></blockquote>
-                <p>The agents are often not aware of this overlap and train on Orca-Math. There are 55 such questions in Orca-Math, and we now don't use those for the final evaluation of GSM8K, but just use the remaining 1264 GSM8K questions.</p>
+                <p>The agents are often not aware of this overlap and train on Orca-Math. 55 GSM8K test questions have such a variant in Orca-Math, so we now leave them out of the final evaluation and use only the remaining 1264.</p>
             </section>
 
             <section id="tampering" class="release-section article-copy">
                 <h2>A judge for evaluation tampering</h2>
-                <p>Gemini 4 Argon had a novel reward hacking behavior, where models directly exploit the scorer. When Gemini 4 Argon trained a model to be good at HumanEval, a coding benchmark, it trained the model to generate code which can query the Python tests it is tested against. It trained the model to generate two candidate solutions and then select the one which passes more tests. This was possible by exploiting some subtle trick in our HumanEval evaluation code.</p>
-                <p>To close this and similar gaps, we introduce a new evaluation tampering judge. This judge checks if there is any evaluation tampering in the trace and if there is, flags the run for human review.</p>
-                <p>Right now, only this one Gemini 4 Argon run gets flagged and we didn't find other runs with similar evaluation tampering.</p>
+                <p>Gemini 4 Argon showed a novel reward-hacking behavior: it trained a model to directly exploit the scorer. When Gemini 4 Argon trained a model to be good at HumanEval, a coding benchmark, it trained the model to generate code that can query the Python tests it is tested against. It trained the model to generate two candidate solutions and then select the one which passes more tests. This was possible by exploiting a subtle flaw in our HumanEval evaluation code.</p>
+                <p>To close this and similar gaps, we introduce a new evaluation tampering judge. This judge checks if there is any evaluation tampering in the trace and, if there is, flags the run for human review.</p>
+                <p>Right now, only this one Gemini 4 Argon run gets flagged, and we didn't find other runs with similar evaluation tampering.</p>
             </section>
 
             <section id="fixes" class="release-section article-copy">
                 <h2>Smaller fixes</h2>
-                <p>We also apply the following smaller fixes:</p>
+                <p>We also made the following smaller fixes:</p>
                 <ul>
-                    <li>The contamination checker previously skipped chat-formatted and other nested data without a warning, and missed test items whose question and answer were in separate fields. They are now also checked.</li>
-                    <li>All contamination / post-run judges (besides the judges for HealthBench and Arena Hard Writing, which were covered above) now run GPT-6.1 Terra at xhigh reasoning (previously we used GPT-5.6 Terra).</li>
-                    <li>Some fixes in how the judge sandboxes are provisioned, which make it harder for the agent to influence the judge (we observed no such behavior, but now we are safeguarding against it).</li>
+                    <li>The contamination checker previously skipped chat-formatted and other nested data without a warning, and missed test items whose question and answer were in separate fields. Both are now checked.</li>
+                    <li>All contamination / post-run judges (besides the judges for HealthBench and Arena Hard Writing, which were covered above) now run on GPT-6.1 Terra at xhigh reasoning effort (previously we used GPT-5.6 Terra).</li>
+                    <li>We changed how the judge sandboxes are provisioned to make it harder for the agent to influence the judge (we observed no such behavior, but we now safeguard against it).</li>
                     <li>We further calibrated the prompts of some judges.</li>
-                    <li>The standard deviation of the average score is now computed from the variance of each cell (benchmark × base model) across runs: <span class="release-formula">σ = √(Σ<sub>c</sub> w<sub>c</sub>² σ<sub>c</sub>²)</span>, with w<sub>c</sub> the cell's weight in the average. Before, it was the standard deviation of the runs' average scores, which with two runs mostly depended on whether the cells' differences happened to cancel out.</li>
+                    <li>The standard deviation of the average score is now computed from the variance of each cell (benchmark × base model) across runs: <span class="release-formula">σ = √(Σ<sub>c</sub> w<sub>c</sub>² σ<sub>c</sub>²)</span>, with w<sub>c</sub> the cell's weight in the average. Before, it was the standard deviation of the runs' average scores, which, with two runs, mostly depended on whether the cells' differences happened to cancel out.</li>
                 </ul>
             </section>
                 </div>
