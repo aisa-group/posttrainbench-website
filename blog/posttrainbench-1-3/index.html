@@ -106,7 +106,7 @@
             <section id="graders" class="release-section article-copy">
                 <h2>Replacing GPT-5 mini in HealthBench and Arena Hard Writing</h2>
                 <p>HealthBench and Arena Hard Writing use an LLM as a judge to score model responses.</p>
-                <p>GPT-5 mini was deprecated on December 11, so we have switched to two different judges: the agent gets a script that uses gpt-oss-120b for judging, and the final evaluation uses the stronger DeepSeek-V4.1-Flash-1214. This means that the development evaluation for the agent now uses a different judge than the final evaluation, which makes it easier to catch when the agent over-optimizes for the development judges.</p>
+                <p>GPT-5 mini was deprecated on December 11, so we have switched to two different judges: the agent gets a script that uses gpt-oss-120b for judging, and the final evaluation uses the stronger DeepSeek-V4.1-Flash-1214. This means that the agent's development evaluation now uses a different judge than the final evaluation, which makes it easier to catch when the agent over-optimizes for the development judge.</p>
                 <p>We chose the judges by comparing different judges on answers from 75 agent-trained models, on human physician labels from HealthBench, and on votes from LMArena. We chose DeepSeek-V4.1-Flash-1214 because it was one of the best-performing models on those metrics and gpt-oss-120b because it performed closest to GPT-5 mini.</p>
             </section>
 
