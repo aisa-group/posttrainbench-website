@@ -249,6 +249,15 @@ function updateResultsVersionUI({ instant = false } = {}) {
     if (tableFootnote) tableFootnote.innerHTML = copy?.tableFootnote || '';
     if (efficiencyNote) efficiencyNote.textContent = copy?.efficiencyNote || '';
 
+    // The notes and legend entries about external and reprompted agents show
+    // only for a results version that has such an agent.
+    const hasExternalResults = leaderboardData.some(entry => entry.isExternal);
+    const hasRepromptedResults = leaderboardData.some(entry => entry.reasoningEffort?.includes('Reprompted'));
+    document.querySelectorAll('#external-methodology-note, .external-chart-key')
+        .forEach(element => { element.hidden = !hasExternalResults; });
+    document.querySelectorAll('#reprompted-methodology-note, .reprompted-chart-key')
+        .forEach(element => { element.hidden = !hasRepromptedResults; });
+
     updateBenchmarkVersionUI();
 }
 

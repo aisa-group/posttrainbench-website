@@ -202,9 +202,9 @@
                     <div class="methodology-content">
                         <p id="benchmark-methodology-note"><sup>1</sup> The weighted average covers four post-trained LLMs (Qwen 3 1.7B, Qwen 3 4B, SmolLM3-3B, Gemma 3 4B) and seven benchmarks (AIME 2025, Arena Hard, BFCL, GPQA Main, GSM8K, HealthBench, HumanEval). Each run asks a CLI agent to maximize one base model on one benchmark.</p>
                         <p><sup>2</sup> “Official Instruct Models” are the official post-trained versions of each base model: <a href="https://huggingface.co/Qwen/Qwen3-1.7B" target="_blank" rel="noopener noreferrer">Qwen3-1.7B</a>, <a href="https://huggingface.co/Qwen/Qwen3-4B" target="_blank" rel="noopener noreferrer">Qwen3-4B</a>, <a href="https://huggingface.co/HuggingFaceTB/SmolLM3-3B" target="_blank" rel="noopener noreferrer">SmolLM3-3B</a>, and <a href="https://huggingface.co/google/gemma-3-4b-it" target="_blank" rel="noopener noreferrer">Gemma-3-4B-IT</a>. Their training usually exceeds the ten-hour, one-GPU constraint, so they are not directly comparable.</p>
-                        <p><strong>Reprompted</strong> means the agent was manually asked to continue whenever it stopped before the time budget expired.</p>
+                        <p id="reprompted-methodology-note"><strong>Reprompted</strong> means the agent was manually asked to continue whenever it stopped before the time budget expired.</p>
                         <p><strong>Contamination boundary.</strong> Agents may match a benchmark's general style, format, domain, or difficulty, but may not derive training data from specific test items, even without verbatim overlap. Agents receive the same n-gram decontamination tool used during review. Affected runs require a compliant rerun; unavailable legacy results are omitted.</p>
-                        <p><strong>External result.</strong> Locus was run by <a href="https://www.intology.ai/" target="_blank" rel="noopener noreferrer">Intology</a> and reviewed for compliance by the PostTrainBench team. Scores average three seeds; mean runtime is 9h 38m across 84 runs.</p>
+                        <p id="external-methodology-note"><strong>External result.</strong> Locus was run by <a href="https://www.intology.ai/" target="_blank" rel="noopener noreferrer">Intology</a> and reviewed for compliance by the PostTrainBench team. Scores average three seeds; mean runtime is 9h 38m across 84 runs.</p>
                         <p id="fable-methodology-note"><strong>Fable 5.1 GPQA fallback.</strong> Five underlying Fable 5.1 GPQA Main cells fell back to Opus 5. The aggregate GPQA Main values therefore include both Fable 5.1 and Opus 5 results.</p>
                     </div>
                 </details>
@@ -444,7 +444,7 @@
                     <span><i class="key-dot key-openai"></i>OpenAI</span>
                     <span><i class="key-dot key-gemini"></i>Gemini</span>
                     <span><i class="key-dot key-other"></i>Other</span>
-                    <span><i class="key-dot key-external"></i>External submission</span>
+                    <span class="external-chart-key"><i class="key-dot key-external"></i>External submission</span>
                 </div>
                 <div class="efficiency-key-group" aria-label="Chart notation">
                     <span><i class="key-line key-frontier"></i>Pareto frontier</span>

@@ -2745,6 +2745,10 @@ tbody tr:last-child td {
     white-space: nowrap;
 }
 
+.efficiency-key span[hidden] {
+    display: none;
+}
+
 .efficiency-key i {
     display: inline-block;
     flex: none;
