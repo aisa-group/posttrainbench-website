@@ -360,6 +360,11 @@
     margin-top: clamp(5.25rem, 8vw, 7rem);
 }
 
+/* A post with no intro starts at its first section, level with the contents list. */
+.release-body > .release-section:first-child {
+    margin-top: 0;
+}
+
 .release-section a,
 .release-intro a {
     color: var(--accent-text);

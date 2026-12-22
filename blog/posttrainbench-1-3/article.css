@@ -1,18 +1,4 @@
-/* v1.3 post additions on top of ../posttrainbench-1-1/article.css and
-   ../posttrainbench-1-2/article.css (tables). */
-
-.release-section h3 {
-    margin: 2.6rem 0 1rem;
-    font-family: var(--font-mono);
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.35;
-}
-
-.release-section h2 + h3 {
-    margin-top: 0;
-}
+/* v1.3 post additions on top of ../posttrainbench-1-1/article.css. */
 
 .release-section > ul {
     margin: 0 0 1.35rem;
@@ -25,15 +11,9 @@
     margin-top: 0.5rem;
 }
 
-/* The v1.2 tables keep their middle columns on one line; the grader table's
-   model id would then push the table past a phone's width. */
-.release-table td:not(:first-child):not(:last-child) {
-    white-space: normal;
-}
-
-.release-table code {
-    font-size: 0.78rem;
-    overflow-wrap: anywhere;
+/* Keeps the standard deviation formula on one line. */
+.release-formula {
+    white-space: nowrap;
 }
 
 /* The words that differ between the GSM8K question and its Orca-Math variant. */
