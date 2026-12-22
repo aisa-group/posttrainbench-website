@@ -14,7 +14,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | `index.html`, `script.js`, `styles.css` | The main page: leaderboard, charts, scoring, setup, observations |
 | `config.js` | Agent display names and metadata, and which agents appear in each chart |
 | `data.js` | Loads a score bundle and computes the leaderboard from it |
-| `scores-v1.2.{js,json}` | **Current** results (v1.2), generated from `data/v1.2/` |
+| `scores-v1.3.{js,json}` | **Current** results (v1.3), generated from `data/v1.3/` |
+| `scores-v1.2.{js,json}` | v1.2 results, generated from `data/v1.2/` |
 | `scores.{js,json}` | v1.1 results, generated from `data/` |
 | `scores-v1.js` | Archived v1 results, frozen; never regenerated |
 | `generate_data.py` | Builds the score bundles from the CSVs in `data/` |
@@ -23,12 +24,12 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | `tooltip.js`, `photo-mode.js` | Leaderboard tooltips; a hidden screenshot mode (type `photo` or add `?photo`) |
 | `paper-plots/` | Figures and tables for the paper; not used by the site |
 
-The page shows v1.2 by default (`data-current-results-version` on `<html>` in `index.html`);
-`?version=v1.1` or `?version=v1` shows an older leaderboard.
+The page shows v1.3 by default (`data-current-results-version` on `<html>` in `index.html`);
+`?version=v1.2`, `?version=v1.1` or `?version=v1` shows an older leaderboard.
 
 ## Updating results
 
-1. Put the aggregation outputs in `data/v1.2/`:
+1. Put the aggregation outputs in `data/v1.3/`:
    - `aggregated_avg_<Agent>.csv` and `aggregated_std_<Agent>.csv`, one row per base model,
      scores in 0–1:
      ```csv
@@ -38,13 +39,13 @@ The page shows v1.2 by default (`data-current-results-version` on `<html>` in `i
    - `single_metrics_aggregated.csv` (`agent,avg,std,n`): the overall score shown on the leaderboard
    - `time_aggregated.csv` (`agent,avg_time,std_time,n`) and `aggregated_time_overview.csv` for runtimes
 
-   Baselines (`data/aggregated_baseline*.csv`) are shared across versions. Benchmark weights are
-   in `data/factors-v1.2.json`.
+   v1.3 has its own zero-shot baselines (`data/v1.3/aggregated_baseline.csv`); v1.1 and v1.2 share
+   `data/aggregated_baseline.csv`. Benchmark weights are in `data/factors-v1.3.json`.
 2. Regenerate the bundle:
    ```bash
-   python3 generate_data.py --version v1.2
+   python3 generate_data.py --version v1.3
    ```
-   This writes `scores-v1.2.json` and `scores-v1.2.js`. It stops with an error if a published agent
+   This writes `scores-v1.3.json` and `scores-v1.3.js`. It stops with an error if a published agent
    is missing scores, standard deviations, an overall score or a runtime.
 3. Commit the CSVs and both generated files. Never edit the generated files by hand.
 
@@ -54,13 +55,13 @@ The page shows v1.2 by default (`data-current-results-version` on `<html>` in `i
    - `CSV_TO_AGENT` and `STD_CSV_TO_AGENT`: its `aggregated_avg_*` / `aggregated_std_*` filenames
    - `AGGREGATED_NAME_TO_KEY`: its name in `single_metrics_aggregated.csv`
    - `TIME_AGGREGATED_TO_KEY`: its name in `time_aggregated.csv`
-   - `V12_AGENT_KEYS`: add the key to publish it
+   - `V13_AGENT_KEYS`: add the key to publish it
    - Single-run agents use `SINGLE_RUN_FINAL_TO_KEY` and `TIME_OVERVIEW_TO_KEY` instead.
    - If some of its cells are fallbacks from another agent, add a `CELL_PROVENANCE` entry so the
-     leaderboard labels them.
+     leaderboard labels them (`versions` limits an entry to some results versions).
 2. **`config.js`**:
    - `agentInfo`: display name, description, scaffold, optional `reasoningEffort`, and flags such as
-     `isExternal` or `provenanceLabel`
+     `isExternal` or `provenanceLabel` (`provenanceVersions` limits the pill to some results versions)
    - `allAgentKeys`: table order before sorting
    - `chartAgentKeys` (and `chartAgentKeysByVersion` to hide it from one version's chart):
      include it in the main chart

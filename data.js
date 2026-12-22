@@ -19,6 +19,7 @@ const ARCHIVED_RESULTS_VERSION = 'v1';
 function getAvailableResultsVersions() {
     if (typeof window === 'undefined') return ['v1.1', 'v1'];
     return [
+        window.SCORES_DATA_V13 ? 'v1.3' : null,
         window.SCORES_DATA_V12 ? 'v1.2' : null,
         window.SCORES_DATA ? 'v1.1' : null,
         window.SCORES_DATA_V1 ? 'v1' : null
@@ -41,6 +42,7 @@ let activeResultsVersion = getInitialResultsVersion();
 
 function getInlinedScoresData(version = activeResultsVersion) {
     if (typeof window === 'undefined') return null;
+    if (version === 'v1.3') return window.SCORES_DATA_V13;
     if (version === 'v1.2') return window.SCORES_DATA_V12;
     if (version === ARCHIVED_RESULTS_VERSION) return window.SCORES_DATA_V1;
     return window.SCORES_DATA;

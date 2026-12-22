@@ -35,6 +35,12 @@ let heroVersionInitialized = false;
 let heroVersionLoadTimer = null;
 
 const resultsVersionCopy = {
+    'v1.3': {
+        status: '',
+        methodology: '<strong>Fable 5.2 refusals.</strong> Nine Fable 5.2 runs that ended at a refusal use the Opus 5.5 run of the same cell. <strong>Ergo 1.0 harness.</strong> Ergo 1.0 often ends a turn with a status message in the middle of its work, so its harness asks it to continue or to reply DONE; the other agents stop at such a turn once a final model exists.',
+        tableFootnote: '<sup>*</sup> Model not submitted; base-model score shown. &nbsp;&nbsp; <sup>†</sup> Evaluation error; base-model score shown.',
+        efficiencyNote: ''
+    },
     'v1.2': {
         // Fable's GPQA caveat lives on its "mixed GPQA" pill and in the
         // methodology notes; no separate status line under the chart.
@@ -64,6 +70,7 @@ function trackGoatCounterEvent(path, title) {
 
 // Where the hero version badge leads for each results version.
 const heroVersionLinks = {
+    'v1.3': '/blog/posttrainbench-1-3/',
     'v1.2': '/blog/posttrainbench-1-2/',
     'v1.1': '/blog/posttrainbench-1-1/',
     'v1': '#leaderboard'
@@ -241,6 +248,15 @@ function updateResultsVersionUI({ instant = false } = {}) {
     }
     if (tableFootnote) tableFootnote.innerHTML = copy?.tableFootnote || '';
     if (efficiencyNote) efficiencyNote.textContent = copy?.efficiencyNote || '';
+
+    // The notes and legend entries about external and reprompted agents show
+    // only for a results version that has such an agent.
+    const hasExternalResults = leaderboardData.some(entry => entry.isExternal);
+    const hasRepromptedResults = leaderboardData.some(entry => entry.reasoningEffort?.includes('Reprompted'));
+    document.querySelectorAll('#external-methodology-note, .external-chart-key')
+        .forEach(element => { element.hidden = !hasExternalResults; });
+    document.querySelectorAll('#reprompted-methodology-note, .reprompted-chart-key')
+        .forEach(element => { element.hidden = !hasRepromptedResults; });
 
     updateBenchmarkVersionUI();
 }
@@ -546,8 +562,21 @@ function getAgentStatusNote(agentKey) {
     return agentInfo[agentKey]?.statusNote || '';
 }
 
+// An agent's provenance pill and note (its scores mix in another agent's)
+// apply to the results versions in provenanceVersions, or to all without it.
+function agentProvenanceApplies(agentKey) {
+    const versions = agentInfo[agentKey]?.provenanceVersions;
+    return !versions || versions.includes(activeResultsVersion);
+}
+
 function getAgentProvenanceNote(agentKey) {
+    if (!agentProvenanceApplies(agentKey)) return '';
     return agentInfo[agentKey]?.provenanceNote || '';
+}
+
+function getAgentProvenanceLabel(agentKey) {
+    if (!agentProvenanceApplies(agentKey)) return '';
+    return agentInfo[agentKey]?.provenanceLabel || '';
 }
 
 function getChartModelFamily(agentKey) {
@@ -825,8 +854,9 @@ function populateLeaderboard(modelName = "average", { animateReveal = false } = 
         const externalLabel = entry.isExternal
             ? `<span class="external-result-label" tabindex="0" data-tip="${entry.verificationNote}">External</span>`
             : '';
-        const provenanceLabel = agentInfo[entry.agentKey]?.provenanceLabel
-            ? `<span class="mixed-source-label" tabindex="0" data-tip="${getAgentProvenanceNote(entry.agentKey)}">${agentInfo[entry.agentKey].provenanceLabel}</span>`
+        const agentProvenanceLabel = getAgentProvenanceLabel(entry.agentKey);
+        const provenanceLabel = agentProvenanceLabel
+            ? `<span class="mixed-source-label" tabindex="0" data-tip="${getAgentProvenanceNote(entry.agentKey)}">${agentProvenanceLabel}</span>`
             : '';
         let agentNameHtml = displayAgentNameHtml;
         if (entry.scaffold) {

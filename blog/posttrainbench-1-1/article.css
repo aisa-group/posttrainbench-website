@@ -135,7 +135,7 @@
     margin: 0 0 1.35rem;
     color: var(--accent-text);
     font-family: var(--font-mono);
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.045em;
 }
@@ -266,7 +266,7 @@
     gap: 0.15rem;
     padding-top: 0.2rem;
     font-family: var(--font-mono);
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     line-height: 1.45;
 }
 
@@ -360,6 +360,11 @@
     margin-top: clamp(5.25rem, 8vw, 7rem);
 }
 
+/* A post with no intro starts at its first section, level with the contents list. */
+.release-body > .release-section:first-child {
+    margin-top: 0;
+}
+
 .release-section a,
 .release-intro a {
     color: var(--accent-text);
@@ -440,7 +445,7 @@
 .release-quote-source {
     color: var(--accent-text);
     font-family: var(--font-mono);
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.07em;
     line-height: 1.4;

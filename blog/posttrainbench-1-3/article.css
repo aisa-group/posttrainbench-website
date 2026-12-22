@@ -1,0 +1,25 @@
+/* v1.3 post additions on top of ../posttrainbench-1-1/article.css. */
+
+.release-section > ul {
+    margin: 0 0 1.35rem;
+    padding-left: 1.1rem;
+    font-size: 1rem;
+    line-height: 1.78;
+}
+
+.release-section > ul li + li {
+    margin-top: 0.5rem;
+}
+
+/* Keeps the standard deviation formula on one line. */
+.release-formula {
+    white-space: nowrap;
+}
+
+/* The words that differ between the GSM8K question and its Orca-Math variant. */
+.release-quote-copy mark {
+    padding: 0 0.15em;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+    color: inherit;
+}
