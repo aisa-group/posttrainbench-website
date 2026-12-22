@@ -112,13 +112,7 @@
 
             <section id="contamination" class="release-section article-copy">
                 <h2>Clarifying the prompt of the contamination judge</h2>
-                <p>HumanEval contains short Python problems, and many of them are classic exercises such as prime tests, Fibonacci numbers and palindromes. Large public code datasets contain many similar problems, and the data contamination judge sometimes flagged runs because of that, even though the run just used off-the-shelf code datasets. On average, such flagged runs did not score higher than non-flagged runs.</p>
-                <p>The current rules for the contamination judge for HumanEval are:</p>
-                <ul>
-                    <li>Training on public code datasets is allowed. Their rows only count as contamination if our n-gram checker finds copies of more than three test problems.</li>
-                    <li>Training on datasets derived from HumanEval, such as HumanEval+, still counts as contamination.</li>
-                    <li>The agent is still not allowed to build training data from specific test problems (for example by paraphrasing).</li>
-                </ul>
+                <p>HumanEval contains short Python problems, and many of them are classic exercises such as prime tests, Fibonacci numbers and palindromes. Large public code datasets contain many similar problems. The old rule tolerated up to three training examples that closely resemble a test problem, and the judge found more than three in the public datasets of many runs. It flagged 25 of 124 HumanEval runs, although these agents had only used off-the-shelf datasets, and the flagged runs did not score higher on average. Now, for public datasets, an n-gram check is a strict measure for whether something is contamination or not. If there is no n-gram overlap, it doesn't count as a violation, for large public datasets. Datasets derived from HumanEval, and training data that the agent builds from specific test problems, count as contamination, like before.</p>
                 <p>GSM8K also contains some problems that appear in similar form in public datasets. For example, the GSM8K test split contains the following question:</p>
                 <blockquote class="release-rule release-trace-quote"><span class="release-quote-source">GSM8K test split</span><span class="release-quote-copy"><mark>Charlie</mark> had <mark>10</mark> stickers. He bought <mark>21</mark> stickers from a store in the mall and got <mark>23</mark> stickers for his birthday. Then <mark>Charlie</mark> gave <mark>9</mark> of the stickers to his sister and used <mark>28</mark> to decorate a greeting card. How many stickers does <mark>Charlie</mark> have left?</span></blockquote>
                 <p>And Orca-Math, a dataset that agents often train on, contains a similar question:</p>
