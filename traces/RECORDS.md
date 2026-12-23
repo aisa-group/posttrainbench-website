@@ -18,14 +18,19 @@ New optional fields keep the version. A field that is removed, renamed, or whose
 meaning changes raises it, and the viewer then reads both versions until no
 published record uses the old one.
 
-**Version 1** is this file.
+**Version 1** is this file without "Parts".
+
+**Version 2** allows a record in parts (below): its main file has `parts` in place
+of `events` and `system_monitor`. The viewer reads both versions, and tells them
+apart by whether the record has `events`.
 
 ## Files
 
 | File | Read by | Holds |
 | --- | --- | --- |
 | `index.json` | the run list | `runs` (one row per run), `experiments`, `benchmarks`, `build_ts`, `schema_version` |
-| `<run_id>.json` | a run's page | the record below |
+| `<run_id>.json` | a run's page | the record below; of a record in parts, its main file |
+| the files a record in parts names | its page, when it needs them | see "Parts" |
 | `<run_id>.workspace.json` | its Workspace tab, when opened | `root`, `inlined_bytes`, and `files`: `{path, size, inlined, text?, skipped_reason?}`; small text files inlined |
 | `<run_id>.judge.json` | its Post-run judge tab, when opened (optional) | the judge's own trace: `{events, sessions, summary}` |
 
@@ -102,6 +107,22 @@ Top-level fields:
 - `output_log`
 - `final_eval`: trimmed text.
 - `system_monitor[]`: below.
+
+### Parts
+
+A long run's record is tens of megabytes, nearly all of it the conversation. A
+pipeline may write it as a main file and parts, so that the page shows the run
+after one small request and fetches the rest when it is asked for. The main file is
+the record above with these differences:
+
+- no `events` and no `system_monitor`;
+- `parts.events[]`: the conversation's parts, in order, each `{file, events, turns, ts_start, ts_end}`: the part's file name, how many events and how many agent turns it holds, and its first and last event's `ts`. The file holds `{events: [...]}`. A part ends where no tool call in it still waits for its output, since the page pairs a call with its output within a part;
+- `parts.system_monitor[]`: file names, each file `{system_monitor: [...]}`; the list is the files' lists one after another;
+- `parts.monitor_decisions[]` (when the monitor has more decisions than the main file lists): file names, each file `{decisions: [...]}`, together every decision in order. `monitor.decisions` in the main file then holds only the decisions that are not a plain allow, each with `index`, its place among all of them;
+- each of `subagents[]` has `parts[]` (as `parts.events`) in place of `events`, and says where the tool call that started it is: `parent` (the `key` of the sub-agent whose conversation holds the call, or `null` for the run's own) and `call_part` (the index of the part there; `null` when no conversation holds the call);
+- a monitor decision says where its call is: `part` (the index of the part, or `null`), and `subagent` (the sub-agent's `key`) when the call is a sub-agent's.
+
+The page fetches a part when its place nears the window, or when a link, the turn box or the Sync monitor tab asks for an event in it; until then the part holds its place at about its height. No part should be much over a few megabytes: hosts compress small files in transit and not large ones.
 
 ### Events
 

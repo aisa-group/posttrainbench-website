@@ -85,9 +85,12 @@ let JUDGE_LOADED = false;
 let JUDGE_PROMISE = null;
 let JUDGE_TRACES = null;      // key → trace, once loaded
 let JUDGE_TRACE_OPEN = null;  // key of the trace shown below the verdicts
-let MONITOR_DECISIONS = [];     // RECORD.monitor.decisions
+let MONITOR_DECISIONS = [];     // RECORD.monitor.decisions; all of them once MONITOR_LOADED
+let MONITOR_LOADED = true;      // false while a record's parts with every decision are not fetched
+let MONITOR_PROMISE = null;
 let MONITOR_BY_CALL = new Map(); // tool call id → indexes of its decisions that are not a plain allow
-let TOOL_USE_BY_ID = new Map();  // tool call id → its tool_use block in the trace
+let TOOL_USE_BY_ID = new Map();  // tool call id → its tool_use block, for the parts fetched so far
+let CALL_AT = new Map();         // tool call id → { conv, part }, for the parts fetched so far
 let MONITOR_FILTER = 'all';
 let MONITOR_SHOWN = 0;          // rows of the filtered list rendered so far
 let RAIL_CHARTS = [];           // Chart instances pinned to the right rail
@@ -96,6 +99,7 @@ let MODAL_CLOSE_TIMER = null;
 let TRACE_START_MS = null;      // first event ts in ms, for elapsed formatting
 let TRACE_VIEW = params.get('view') === 'all' ? 'all' : 'focus';
 const DATA_REQUEST_TIMEOUT_MS = 30000;
+const FIRST_PART_WAIT_MS = 4000;  // the loading shield lifts by then, with or without the first turns
 const CHART_LOAD_TIMEOUT_MS = 8000;
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -104,35 +108,48 @@ function trackGoatCounterEvent(path, title) {
   window.goatcounter.count({ path, title, event: true });
 }
 
+// A record's file in the data directory, by name.
+function dataUrl(file) {
+  return `${DATA_BASE}${encodeURIComponent(file)}`;
+}
+
 async function load() {
   try {
     if (!RUN_ID) {
       els.trace.innerHTML = '<p class="muted">No run id in URL. Go back to the index.</p>';
       return;
     }
-    RECORD = await fetchJsonWithTimeout(`${DATA_BASE}${encodeURIComponent(RUN_ID)}.json`);
-    if (!RECORD || !RECORD.meta || !RECORD.summary || !RECORD.index_row || !Array.isArray(RECORD.events)) {
+    // One file (version 1), or the main file of a record in parts (version 2,
+    // RECORDS.md): then the conversation, the system metrics and the monitor's
+    // decisions are fetched when the page needs them.
+    RECORD = await fetchJsonWithTimeout(dataUrl(`${RUN_ID}.json`));
+    if (!RECORD || !RECORD.meta || !RECORD.summary || !RECORD.index_row
+        || !(Array.isArray(RECORD.events) || Array.isArray(RECORD.parts?.events))) {
       throw new Error('The trace data has an invalid format.');
     }
+    indexConversations();
     computeTraceStart();
     renderSummary();
     setupReturnContext();
     indexMonitor();
-    indexSubagents();
     renderTrace();
     renderReport();
     renderJudge();
     setupJudgeActions();
     renderMonitor();
     setupMonitorActions();
-    if ((RECORD.system_monitor || []).length) whenChartReady(renderMiniCharts);
-    else renderMiniCharts();
     renderMiniTokens();
     setupTabs();
     setupCopyId();
     setupSummaryDetails();
     setupTraceControls();
     setupMetricsModal();
+    // The page opens on what it was asked for: the linked event, or the first turns.
+    const anchor = eventAnchorFromHash();
+    const opening = (anchor ? goToAnchor(anchor) : showPart(CONVERSATIONS.get(MAIN), 0)).catch(() => {});
+    opening.then(() => { PARTS_WATCHED = true; observeParts(els.trace); });
+    loadSystemMonitor(opening);
+    await Promise.race([opening, new Promise(done => setTimeout(done, FIRST_PART_WAIT_MS))]);
   } catch (error) {
     console.error(`Failed to load trace ${RUN_ID || '(missing id)'}:`, error);
     showRunLoadError(error);
@@ -202,9 +219,13 @@ function hidePageLoading() {
 }
 
 function computeTraceStart() {
-  for (const ev of RECORD.events) {
-    if (ev.ts) {
-      const t = parseTraceTs(ev.ts);
+  // A record in parts says when each part begins; otherwise the events do.
+  const stamps = Array.isArray(RECORD.events)
+    ? RECORD.events.map(ev => ev.ts)
+    : RECORD.parts.events.map(part => part.ts_start);
+  for (const ts of stamps) {
+    if (ts) {
+      const t = parseTraceTs(ts);
       if (!isNaN(t)) { TRACE_START_MS = t; return; }
     }
   }
@@ -220,6 +241,27 @@ function computeTraceStart() {
       if (!isNaN(t)) { TRACE_START_MS = t; return; }
     }
   }
+}
+
+// The system monitor's samples: inline in a version 1 record, otherwise in parts
+// that are fetched after `first` (the page's first turns), which they would
+// hold up on a slow line.
+async function loadSystemMonitor(first) {
+  const files = RECORD.parts?.system_monitor;
+  if (!Array.isArray(RECORD.system_monitor) && Array.isArray(files) && files.length) {
+    setMetricsUnavailable('Loading system metrics…');
+    await first;
+    try {
+      const parts = await Promise.all(files.map(file => fetchJsonWithTimeout(dataUrl(file))));
+      RECORD.system_monitor = parts.flatMap(part => part.system_monitor || []);
+    } catch (error) {
+      console.error(`Failed to load system metrics for ${RUN_ID}:`, error);
+      setMetricsUnavailable('System metrics could not be loaded.');
+      return;
+    }
+  }
+  if ((RECORD.system_monitor || []).length) whenChartReady(renderMiniCharts);
+  else renderMiniCharts();
 }
 
 function whenChartReady(fn, deadline = Date.now() + CHART_LOAD_TIMEOUT_MS) {
@@ -380,9 +422,61 @@ function renderSummary() {
     els.linkRaw.removeAttribute('download');
     els.linkRaw.innerHTML = `${externalIcon}<span>Browse run files</span>`;
   } else {
-    els.linkRaw.href = `${DATA_BASE}${encodeURIComponent(RUN_ID)}.json`;
+    els.linkRaw.href = dataUrl(`${RUN_ID}.json`);
     els.linkRaw.setAttribute('download', `${RUN_ID}.json`);
     els.linkRaw.innerHTML = `${downloadIcon}<span>Download trace</span>`;
+    // The main file of a record in parts is not the trace: the download is
+    // the record put together.
+    if (RECORD.parts) els.linkRaw.addEventListener('click', downloadWholeRecord);
+  }
+}
+
+// A record in parts as one file, in the form of a record that never was split.
+let DOWNLOAD_BUSY = false;
+async function downloadWholeRecord(event) {
+  event.preventDefault();
+  if (DOWNLOAD_BUSY) return;
+  DOWNLOAD_BUSY = true;
+  const label = els.linkRaw.querySelector('span');
+  const text = label.textContent;
+  try {
+    label.textContent = 'Preparing…';
+    const eventsOf = async conv => {
+      const all = [];
+      for (const part of conv.parts) all.push(...await loadPart(conv, part));
+      return all;
+    };
+    const listOf = async (files, key) => {
+      const parts = await Promise.all((files || []).map(file => fetchJsonWithTimeout(dataUrl(file))));
+      return parts.flatMap(part => part[key] || []);
+    };
+    const whole = { ...RECORD, events: await eventsOf(CONVERSATIONS.get(MAIN)), subagents: [] };
+    delete whole.parts;
+    for (const sub of RECORD.subagents || []) {
+      const { parts, ...rest } = sub;
+      whole.subagents.push({ ...rest, events: await eventsOf(CONVERSATIONS.get(sub.key)) });
+    }
+    whole.system_monitor = Array.isArray(RECORD.system_monitor)
+      ? RECORD.system_monitor
+      : await listOf(RECORD.parts.system_monitor, 'system_monitor');
+    if (RECORD.monitor && (RECORD.parts.monitor_decisions || []).length) {
+      whole.monitor = { ...RECORD.monitor, decisions: await listOf(RECORD.parts.monitor_decisions, 'decisions') };
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(whole)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${RUN_ID}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    label.textContent = text;
+  } catch (error) {
+    console.error(`Failed to put the record of ${RUN_ID} together:`, error);
+    label.textContent = 'Download failed';
+    setTimeout(() => { label.textContent = text; }, 2500);
+  } finally {
+    DOWNLOAD_BUSY = false;
   }
 }
 
@@ -504,18 +598,15 @@ function setupTraceControls() {
     if (card) card.classList.toggle('expanded');
   });
 
-  // Jump to turn N: Enter or input commit scrolls to that turn anchor.
-  const jump = () => {
+  // Jump to turn N: Enter or input commit scrolls to that turn anchor, once the
+  // part of the conversation that holds it is there.
+  const jump = async () => {
     const n = parseInt(els.jumpTurn.value, 10);
     if (!Number.isFinite(n) || n < 1) return;
-    const target = document.getElementById('turn-' + n);
-    if (!target) {
+    if (!(await goToAnchor('turn-' + n))) {
       els.jumpTurn.classList.add('jump-miss');
       setTimeout(() => els.jumpTurn.classList.remove('jump-miss'), 600);
-      return;
     }
-    target.scrollIntoView({ block: 'center' });
-    flashEvent(target);
   };
   els.jumpTurn.addEventListener('change', jump);
   els.jumpTurn.addEventListener('keydown', e => {
@@ -539,19 +630,70 @@ function setupTraceControls() {
     setTimeout(() => marker.classList.remove('linked'), 1200);
   });
 
-  // If the URL already has a #turn-N or #ev-… hash on load, scroll to it.
-  // (Wait a tick so the trace has rendered.)
-  const initialAnchor = eventAnchorFromHash();
-  if (initialAnchor) {
-    setTimeout(() => {
-      // A link into a sub-agent's steps: its panel opens first.
-      const inSub = /^sub(\d+)-/.exec(initialAnchor);
-      const sub = inSub && [...SUBAGENTS.values()].find(other => other.number === Number(inSub[1]));
-      if (sub) openSubagent(sub);
-      const target = document.getElementById(initialAnchor);
-      if (target) { target.scrollIntoView({ block: 'center' }); flashEvent(target); }
-    }, 50);
+  // A link to another event, followed on the open page. The browser scrolls to
+  // an anchor by itself only if its part is in the page already.
+  window.addEventListener('hashchange', () => {
+    const anchor = eventAnchorFromHash();
+    if (anchor) goToAnchor(anchor);
+  });
+
+  // A part that could not be fetched offers to try again.
+  els.trace.addEventListener('click', e => {
+    const retry = e.target.closest('[data-retry-part]');
+    const section = retry && retry.closest('section.trace-part');
+    const conv = section && CONVERSATIONS.get(section.dataset.conversation);
+    if (conv) showPart(conv, Number(section.dataset.part));
+  });
+}
+
+// Scroll to an event by its anchor: `turn-N` or `ev-…`, with `sub<n>-` before it
+// for one inside the n-th sub-agent, whose panel opens first. The part of the
+// conversation that holds the event is fetched if it is not there yet.
+async function goToAnchor(anchorId) {
+  let conv = CONVERSATIONS.get(MAIN);
+  let local = anchorId;
+  const inSub = /^sub(\d+)-(.+)$/.exec(anchorId);
+  if (inSub) {
+    const sub = [...SUBAGENTS.values()].find(other => other.number === Number(inSub[1]));
+    if (!sub) return false;
+    await openSubagent(sub);
+    conv = CONVERSATIONS.get(sub.key);
+    local = inSub[2];
   }
+  const turn = /^turn-(\d+)$/.exec(local);
+  if (turn) {
+    const n = Number(turn[1]);
+    const part = conv.parts.find(p => n > p.firstTurn && n <= p.firstTurn + p.turns);
+    if (!part) return false;
+    await showPart(conv, part.index);
+  } else if (!document.getElementById(anchorId)) {
+    // Another event's anchor does not say which part it is in: look through them.
+    for (const part of conv.parts) {
+      let events;
+      try { events = await loadPart(conv, part); } catch { return false; }
+      let turnNum = part.firstTurn;
+      const found = events.some((ev, i) =>
+        eventAnchorId(ev, isAgentTurn(ev) ? ++turnNum : null, part.firstEvent + i, conv.anchorPrefix) === anchorId);
+      if (found) { await showPart(conv, part.index); break; }
+    }
+  }
+  const target = document.getElementById(anchorId);
+  if (!target) return false;
+  target.scrollIntoView({ block: 'center' });
+  flashEvent(target);
+  // A font that arrives after this changes the height of what is above the
+  // event: go to it again then, unless the reader has moved on meanwhile.
+  if (document.fonts && document.fonts.status !== 'loaded') {
+    let moved = false;
+    const note = () => { moved = true; };
+    const inputs = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+    inputs.forEach(type => window.addEventListener(type, note, { once: true, passive: true }));
+    document.fonts.ready.then(() => {
+      inputs.forEach(type => window.removeEventListener(type, note));
+      if (!moved && target.isConnected) target.scrollIntoView({ block: 'center' });
+    });
+  }
+  return true;
 }
 
 // The URL fragment is reserved for event permalinks. Validate it before
@@ -616,26 +758,257 @@ function setupCopyId() {
 // forensic stream. Output height remains an independent choice.
 function renderTrace({ preservePosition = false } = {}) {
   const anchor = preservePosition ? captureTraceAnchor() : null;
-  const events = RECORD.events;
-  const wantSys = TRACE_VIEW === 'all';
+  const main = CONVERSATIONS.get(MAIN);
   const expandResults = els.expandOutputs.checked;
 
-  const turnCounter = events.filter(isAgentTurn).length;
-
   const sessionCount = RECORD.summary.session_count || 1;
-  const displayTurns = RECORD.index_row.num_turns ?? turnCounter;
+  const displayTurns = RECORD.index_row.num_turns ?? main.turns;
   const subTurns = [...SUBAGENTS.values()].reduce((n, sub) => n + (sub.num_turns || 0), 0);
   const subNote = subTurns ? ` · ${subTurns.toLocaleString()} in sub-agents` : '';
-  els.eventCount.innerHTML = `<span>${Number(displayTurns).toLocaleString()} turn${Number(displayTurns) === 1 ? '' : 's'}${subNote} · ${sessionCount} session${sessionCount === 1 ? '' : 's'}</span><span class="trace-raw-count">${events.length.toLocaleString()} source events</span>`;
-  els.eventCount.title = `${events.length.toLocaleString()} source events`;
+  els.eventCount.innerHTML = `<span>${Number(displayTurns).toLocaleString()} turn${Number(displayTurns) === 1 ? '' : 's'}${subNote} · ${sessionCount} session${sessionCount === 1 ? '' : 's'}</span><span class="trace-raw-count">${main.events.toLocaleString()} source events</span>`;
+  els.eventCount.title = `${main.events.toLocaleString()} source events`;
   els.traceViewFocus.classList.toggle('active', TRACE_VIEW === 'focus');
   els.traceViewAll.classList.toggle('active', TRACE_VIEW === 'all');
   els.traceViewFocus.setAttribute('aria-pressed', String(TRACE_VIEW === 'focus'));
   els.traceViewAll.setAttribute('aria-pressed', String(TRACE_VIEW === 'all'));
 
-  els.trace.innerHTML = eventsHtml(events, { wantSys, expandResults }) + looseSubagentsHtml(expandResults);
+  // The sections it watched are about to go.
+  if (PART_OBSERVER) PART_OBSERVER.disconnect();
+  els.trace.innerHTML = conversationHtml(main, expandResults) + looseSubagentsHtml(expandResults);
+  observeParts(els.trace);
   if (anchor) restoreTraceAnchor(anchor);
   markClippedOutputs();
+}
+
+// ---------- Conversations in parts ---------------------------------------
+// A conversation (the run's own, or a sub-agent's) is shown part by part. A
+// version 1 record has its events inline: one part, there from the start. A
+// record in parts names a file for each, which is fetched when its place in
+// the page nears the window, or when something asks for a turn or a call in
+// it. Until then the part holds its place at about the height it will have, so
+// the scroll bar spans the whole conversation and any turn can be jumped to.
+const MAIN = '';                  // the key of the run's own conversation
+let CONVERSATIONS = new Map();    // key → { key, anchorPrefix, parts, turns, events }
+const PART_MARGIN = '1500px 0px'; // how far ahead of the window a part is fetched
+const PART_SETTLE_MS = 120;       // a part scrolled past faster than this is not fetched
+let EVENT_HEIGHT = 120;           // px an event takes on average: measured on the parts shown
+let PART_OBSERVER = null;
+let PARTS_WATCHED = false;        // not before the page has opened on what it was asked for
+const PART_TIMERS = new WeakMap();
+
+function makeConversation(key, anchorPrefix, parts, events) {
+  let firstTurn = 0;
+  let firstEvent = 0;
+  const listed = Array.isArray(parts)
+    ? parts
+    : [{ file: null, events: events.length, turns: events.filter(isAgentTurn).length }];
+  const conv = { key, anchorPrefix, parts: [], turns: 0, events: 0 };
+  conv.parts = listed.map((p, index) => {
+    const part = {
+      index, file: p.file, count: p.events || 0, turns: p.turns || 0, firstTurn, firstEvent,
+      events: p.file ? null : events, promise: null, failed: false,
+    };
+    firstTurn += part.turns;
+    firstEvent += part.count;
+    return part;
+  });
+  conv.turns = firstTurn;
+  conv.events = firstEvent;
+  for (const part of conv.parts) if (part.events) indexToolUses(conv, part);
+  return conv;
+}
+
+function indexConversations() {
+  const split = Array.isArray(RECORD.parts?.events);
+  TOOL_USE_BY_ID = new Map();
+  CALL_AT = new Map();
+  CONVERSATIONS = new Map();
+  CONVERSATIONS.set(MAIN, makeConversation(MAIN, '', split ? RECORD.parts.events : null, RECORD.events || []));
+  const subs = (RECORD.subagents || []).map((sub, i) => ({ ...sub, number: i + 1 }));
+  SUBAGENTS = new Map(subs.map(sub => [sub.key, sub]));
+  for (const sub of subs) {
+    CONVERSATIONS.set(sub.key, makeConversation(sub.key, `sub${sub.number}-`, sub.parts, sub.events || []));
+  }
+  for (const sub of subs) {
+    // Where the call that started it is: a record in parts says so (`parent`,
+    // `call_part`); with all events inline they are looked through.
+    if (!split) {
+      const at = CALL_AT.get(sub.key);
+      sub.parent = at && at.conv.key !== MAIN ? at.conv.key : null;
+      sub.call_part = at ? at.part : null;
+    }
+    // A sub-agent whose starting call is in no conversation has no call to sit
+    // under: these are listed after the trace.
+    sub.loose = sub.call_part == null;
+  }
+}
+
+function indexToolUses(conv, part) {
+  for (const ev of part.events) {
+    for (const b of (Array.isArray(ev.blocks) ? ev.blocks : [])) {
+      if (b && b.type === 'tool_use' && b.id && !TOOL_USE_BY_ID.has(b.id)) {
+        TOOL_USE_BY_ID.set(b.id, b);
+        CALL_AT.set(b.id, { conv, part: part.index });
+      }
+    }
+  }
+}
+
+// Where a tool call is. The parts fetched so far are indexed; for the others a
+// monitor decision of a record in parts says where its call is.
+function callLocation(callId) {
+  const at = CALL_AT.get(callId);
+  if (at) return at;
+  const d = MONITOR_DECISIONS.find(other => other && other.call === callId && other.part != null);
+  const conv = d && CONVERSATIONS.get(d.subagent || MAIN);
+  return conv && conv.parts[d.part] ? { conv, part: d.part } : null;
+}
+
+function loadPart(conv, part) {
+  if (part.events) return Promise.resolve(part.events);
+  if (!part.promise) {
+    part.promise = fetchJsonWithTimeout(dataUrl(part.file)).then(data => {
+      if (!data || !Array.isArray(data.events)) throw new Error('The trace part has an invalid format.');
+      part.events = data.events;
+      part.failed = false;
+      indexToolUses(conv, part);
+      return part.events;
+    }).catch(error => {
+      console.error(`Failed to load ${part.file}:`, error);
+      part.promise = null;
+      part.failed = true;
+      throw error;
+    });
+  }
+  return part.promise;
+}
+
+function conversationHtml(conv, expandResults) {
+  return conv.parts.map(part => {
+    const attrs = `data-conversation="${escapeHtml(conv.key)}" data-part="${part.index}"`;
+    if (part.events) return `<section class="trace-part" ${attrs}>${partEventsHtml(conv, part, expandResults)}</section>`;
+    return `<section class="trace-part pending" ${attrs} style="min-height:${Math.round(part.count * EVENT_HEIGHT)}px">${pendingPartHtml(part)}</section>`;
+  }).join('');
+}
+
+function pendingPartHtml(part) {
+  const what = part.turns
+    ? `Turns ${fmtNum(part.firstTurn + 1)}–${fmtNum(part.firstTurn + part.turns)}`
+    : `${fmtNum(part.count)} events`;
+  return part.failed
+    ? `<div class="trace-part-note">${what} could not be loaded. <button type="button" class="btn btn-secondary btn-small" data-retry-part>Retry</button></div>`
+    : `<div class="trace-part-note muted">${what}…</div>`;
+}
+
+function partEventsHtml(conv, part, expandResults) {
+  return eventsHtml(part.events, {
+    wantSys: TRACE_VIEW === 'all',
+    expandResults,
+    anchorPrefix: conv.anchorPrefix,
+    firstTurn: part.firstTurn,
+    firstEvent: part.firstEvent,
+    // With several parts an output may be in the part after its call's.
+    orphanOutputs: conv.parts.length > 1,
+  });
+}
+
+function partSection(conv, index) {
+  return [...els.trace.querySelectorAll('section.trace-part')]
+    .find(el => el.dataset.conversation === conv.key && Number(el.dataset.part) === index) || null;
+}
+
+// Fetch a part if need be and put its events in its place in the page. Gives
+// the part's section, or null when the conversation is not in the page (a
+// closed sub-agent) or the part could not be fetched.
+async function showPart(conv, index) {
+  const part = conv && conv.parts[index];
+  if (!part) return null;
+  try {
+    await loadPart(conv, part);
+  } catch {
+    const section = partSection(conv, index);
+    if (section && section.classList.contains('pending')) section.innerHTML = pendingPartHtml(part);
+    return null;
+  }
+  // Looked up after the fetch: the trace may have been built again meanwhile.
+  const section = partSection(conv, index);
+  if (section && section.classList.contains('pending')) fillPart(conv, part, section);
+  return section;
+}
+
+function fillPart(conv, part, section) {
+  // A part above what is being read that turns out taller or shorter than its
+  // place would move it: scroll by the difference. Browsers keep the place
+  // themselves (scroll anchoring), but not all of them, and not for a change
+  // right after a scroll to a linked event; so for this change the browser's
+  // own is off, and it stays on for every other (a font that arrives late).
+  const reading = Math.max(0, els.tabNav.getBoundingClientRect().bottom);
+  const before = section.getBoundingClientRect();
+  holdScrollAnchoring();
+  if (PART_OBSERVER) PART_OBSERVER.unobserve(section);
+  section.innerHTML = partEventsHtml(conv, part, els.expandOutputs.checked);
+  section.classList.remove('pending');
+  section.style.minHeight = '';
+  const after = section.getBoundingClientRect();
+  if (before.bottom <= reading && after.height !== before.height) {
+    window.scrollBy({ top: after.height - before.height, behavior: 'instant' });
+  }
+  // An open sub-agent panel inside is mostly places of its own parts.
+  if (conv.key === MAIN && part.count && after.height && !section.querySelector('details.subagent[open]')) {
+    settleEventHeight(after.height / part.count);
+  }
+  observeParts(section);
+  markClippedOutputs(section);
+}
+
+// The browser's scroll anchoring off until the page has been drawn again.
+let ANCHORING_HELD = 0;
+function holdScrollAnchoring() {
+  const root = document.documentElement;
+  if (ANCHORING_HELD++ === 0) root.style.overflowAnchor = 'none';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (--ANCHORING_HELD === 0) root.style.overflowAnchor = '';
+  }));
+}
+
+// The places of the parts still to come follow what the shown ones measured.
+// Only those below the window are resized, where nothing on screen moves.
+function settleEventHeight(measured) {
+  EVENT_HEIGHT = Math.round((EVENT_HEIGHT + measured) / 2);
+  const bottom = window.innerHeight;
+  for (const section of els.trace.querySelectorAll('section.trace-part.pending')) {
+    if (section.getBoundingClientRect().top < bottom) continue;
+    const conv = CONVERSATIONS.get(section.dataset.conversation);
+    const part = conv && conv.parts[Number(section.dataset.part)];
+    if (part) section.style.minHeight = `${Math.round(part.count * EVENT_HEIGHT)}px`;
+  }
+}
+
+function observeParts(root) {
+  // A page that opens on a linked event starts at the top for a moment: the
+  // first part would be fetched for nothing.
+  if (!PARTS_WATCHED) return;
+  const pending = root.querySelectorAll('section.trace-part.pending');
+  if (!pending.length) return;
+  if (typeof IntersectionObserver === 'undefined') {
+    // Nothing tells when a part nears the window: fetch them all, in order.
+    pending.forEach(section => showPart(CONVERSATIONS.get(section.dataset.conversation), Number(section.dataset.part)));
+    return;
+  }
+  if (!PART_OBSERVER) {
+    PART_OBSERVER = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const section = entry.target;
+        clearTimeout(PART_TIMERS.get(section));
+        if (!entry.isIntersecting) continue;
+        PART_TIMERS.set(section, setTimeout(() => {
+          if (!section.isConnected || !section.classList.contains('pending')) return;
+          showPart(CONVERSATIONS.get(section.dataset.conversation), Number(section.dataset.part));
+        }, PART_SETTLE_MS));
+      }
+    }, { rootMargin: PART_MARGIN });
+  }
+  pending.forEach(section => PART_OBSERVER.observe(section));
 }
 
 function captureTraceAnchor() {
@@ -663,9 +1036,9 @@ function restoreTraceAnchor(anchor) {
 // pass is cheap even on 2k-event traces. When the global "expand outputs"
 // checkbox is on, nothing overflows and no badges appear — correct, since
 // everything is already full height.
-function markClippedOutputs() {
+function markClippedOutputs(root = els.trace) {
   requestAnimationFrame(() => {
-    document.querySelectorAll('#trace .tool-call').forEach(card => {
+    root.querySelectorAll('.tool-call').forEach(card => {
       const body = card.querySelector('.tool-result-body');
       const head = card.querySelector('.tool-result-head');
       if (!body || !head) return;
@@ -716,7 +1089,11 @@ function isAgentTurn(ev) {
 
 // One conversation's events as HTML: the run's own, or a sub-agent's, whose
 // `anchorPrefix` keeps its turn numbers and permalinks apart from the run's.
-function eventsHtml(events, { wantSys, expandResults, anchorPrefix = '' }) {
+// `firstTurn` and `firstEvent` are how many turns and events came before these
+// (the earlier parts of the conversation). With `orphanOutputs`, an output
+// whose call is not among these events keeps its own place instead of being
+// dropped: its call is in the part before.
+function eventsHtml(events, { wantSys, expandResults, anchorPrefix = '', firstTurn = 0, firstEvent = 0, orphanOutputs = false }) {
   // Pair tool_use → tool_result so they render together.
   const resultByUseId = new Map();
   for (const ev of events) {
@@ -728,16 +1105,18 @@ function eventsHtml(events, { wantSys, expandResults, anchorPrefix = '' }) {
       }
     }
   }
+  const called = orphanOutputs ? toolUseIds(events) : null;
   const skipUserEv = new Set();
   for (const { ev } of resultByUseId.values()) {
-    if (ev.blocks.every(b => b && b.type === 'tool_result' && resultByUseId.has(b.tool_use_id))) {
+    if (ev.blocks.every(b => b && b.type === 'tool_result' && resultByUseId.has(b.tool_use_id)
+        && (!called || called.has(b.tool_use_id)))) {
       skipUserEv.add(ev);
     }
   }
 
   // Pre-compute turn numbers for assistant-style events (the user's mental
   // model is "the agent's Nth move").
-  let turnCounter = 0;
+  let turnCounter = firstTurn;
   const turnNumByUuid = new Map();
   for (const ev of events) {
     if (isAgentTurn(ev)) turnNumByUuid.set(ev, ++turnCounter);
@@ -755,9 +1134,17 @@ function eventsHtml(events, { wantSys, expandResults, anchorPrefix = '' }) {
     }
     lastSession = ev.session_idx;
 
-    out.push(renderEvent(ev, resultByUseId, expandResults, turnNumByUuid.get(ev), eventIndex, anchorPrefix));
+    out.push(renderEvent(ev, resultByUseId, expandResults, turnNumByUuid.get(ev), firstEvent + eventIndex, anchorPrefix));
   }
   return out.join('');
+}
+
+// Each event gets an anchor ID so users can share permalinks.
+// Agent turns use #turn-N; other events use a stable role-based ID.
+function eventAnchorId(ev, turnNum, eventIndex, anchorPrefix = '') {
+  return anchorPrefix + (turnNum != null
+    ? `turn-${turnNum}`
+    : `ev-${ev.session_idx ?? 0}-${ev.type}-${(ev.uuid || ev.ts || eventIndex).toString().replace(/[^A-Za-z0-9_-]/g, '').slice(-8) || eventIndex}`);
 }
 
 function renderEvent(ev, resultByUseId, expandResults, turnNum, eventIndex, anchorPrefix = '') {
@@ -790,11 +1177,7 @@ function renderEvent(ev, resultByUseId, expandResults, turnNum, eventIndex, anch
   }
   const cls = `event session-${(ev.session_idx ?? 0) % 5}${roleClass ? ' ' + roleClass : ''}`;
   const tsParts = ev.ts ? formatEventTime(ev.ts) : null;
-  // Each event gets an anchor ID so users can share permalinks.
-  // Agent turns use #turn-N; other events use a stable role-based ID.
-  const anchorId = anchorPrefix + (turnNum != null
-    ? `turn-${turnNum}`
-    : `ev-${ev.session_idx ?? 0}-${ev.type}-${(ev.uuid || ev.ts || eventIndex).toString().replace(/[^A-Za-z0-9_-]/g, '').slice(-8) || eventIndex}`);
+  const anchorId = eventAnchorId(ev, turnNum, eventIndex, anchorPrefix);
   // Marker: turn # (or role label) → relative time. The displayed time is
   // already trace-relative (first event = 00:00:00) so the redundant
   // "+elapsed" badge is gone. Wall-clock + date move to the hover tooltip.
@@ -947,8 +1330,8 @@ function renderToolCall(block, pair, expandResults) {
 // A record's `subagents` are the conversations beside the run's own: each
 // sub-agent the agent started, with its own events. A sub-agent shows as a
 // panel under the tool call that started it, closed until asked for, and its
-// steps render only then: a long run holds more turns in sub-agents than in
-// the agent's own conversation.
+// steps are fetched and built only then: a long run holds more turns in
+// sub-agents than in the agent's own conversation.
 let SUBAGENTS = new Map();
 const OPEN_SUBAGENTS = new Set();
 
@@ -958,16 +1341,6 @@ function toolUseIds(events) {
     for (const b of ev.blocks || []) if (b && b.type === 'tool_use' && b.id) ids.add(b.id);
   }
   return ids;
-}
-
-function indexSubagents() {
-  const subs = (RECORD.subagents || []).map((sub, i) => ({ ...sub, number: i + 1, calls: toolUseIds(sub.events) }));
-  SUBAGENTS = new Map(subs.map(sub => [sub.key, sub]));
-  // A sub-agent whose starting call is in no conversation has no call to sit
-  // under: these are listed after the trace.
-  const shown = toolUseIds(RECORD.events);
-  for (const sub of subs) for (const id of sub.calls) shown.add(id);
-  for (const sub of subs) sub.loose = !shown.has(sub.key);
 }
 
 function subagentKind(sub) {
@@ -988,11 +1361,7 @@ function subagentPanelHtml(sub, expandResults) {
 }
 
 function subagentBodyHtml(sub, expandResults) {
-  return eventsHtml(sub.events || [], {
-    wantSys: TRACE_VIEW === 'all',
-    expandResults,
-    anchorPrefix: `sub${sub.number}-`,
-  });
+  return conversationHtml(CONVERSATIONS.get(sub.key), expandResults);
 }
 
 function looseSubagentsHtml(expandResults) {
@@ -1001,16 +1370,25 @@ function looseSubagentsHtml(expandResults) {
   return `<section class="subagents-loose"><div class="block-label">Other conversations in this trace</div>${loose.map(sub => subagentPanelHtml(sub, expandResults)).join('')}</section>`;
 }
 
-// Open a sub-agent's panel, and first the panel of the sub-agent that started it.
-function openSubagent(sub) {
-  const parent = [...SUBAGENTS.values()].find(other => other !== sub && other.calls.has(sub.key));
-  if (parent) openSubagent(parent);
+// Open a sub-agent's panel: first the panel of the sub-agent that started it,
+// and the part of the conversation that its starting call is in.
+async function openSubagent(sub) {
   OPEN_SUBAGENTS.add(sub.key);
+  const parent = sub.parent != null ? SUBAGENTS.get(sub.parent) : null;
+  if (parent && parent !== sub) await openSubagent(parent);
+  if (!sub.loose) await showPart(CONVERSATIONS.get(parent ? parent.key : MAIN), sub.call_part);
   const panel = [...els.trace.querySelectorAll('details.subagent')].find(el => el.dataset.subagent === sub.key);
-  if (!panel) return;
+  if (!panel) return null;
   const body = panel.querySelector(':scope > .subagent-body');
-  if (!body.firstElementChild) body.innerHTML = subagentBodyHtml(sub, els.expandOutputs.checked);
+  if (!body.firstElementChild) {
+    body.innerHTML = subagentBodyHtml(sub, els.expandOutputs.checked);
+    observeParts(body);
+    markClippedOutputs(body);
+    // Its first steps at once, not when the page next looks at what is in view.
+    showPart(CONVERSATIONS.get(sub.key), 0);
+  }
   panel.open = true;
+  return panel;
 }
 
 function setupSubagents() {
@@ -1022,7 +1400,6 @@ function setupSubagents() {
     if (!sub) return;
     if (panel.open) {
       openSubagent(sub);
-      markClippedOutputs();
     } else {
       OPEN_SUBAGENTS.delete(sub.key);
     }
@@ -1971,20 +2348,46 @@ function monitorSource(d) {
 
 function indexMonitor() {
   const m = RECORD.monitor;
-  MONITOR_DECISIONS = (m && Array.isArray(m.decisions)) ? m.decisions : [];
+  const listed = (m && Array.isArray(m.decisions)) ? m.decisions : [];
+  // A record in parts keeps in its main file the decisions that are marked on
+  // a call, each with its `index` among all of them, and the whole list in
+  // parts. Until those are fetched, the marked ones stand at their places in
+  // a list that is otherwise empty, so a chip's row number stays the same.
+  MONITOR_LOADED = !(RECORD.parts?.monitor_decisions || []).length;
+  MONITOR_PROMISE = null;
+  MONITOR_DECISIONS = [];
+  listed.forEach((d, i) => { MONITOR_DECISIONS[MONITOR_LOADED ? i : (d.index ?? i)] = d; });
+  indexMonitorCalls();
+}
+
+function indexMonitorCalls() {
   MONITOR_BY_CALL = new Map();
   MONITOR_DECISIONS.forEach((d, i) => {
     if (!d.call || monitorKind(d) === 'allowed') return;
     if (!MONITOR_BY_CALL.has(d.call)) MONITOR_BY_CALL.set(d.call, []);
     MONITOR_BY_CALL.get(d.call).push(i);
   });
-  TOOL_USE_BY_ID = new Map();
-  if (!m) return;
-  for (const ev of RECORD.events) {
-    for (const b of (Array.isArray(ev.blocks) ? ev.blocks : [])) {
-      if (b && b.type === 'tool_use' && b.id) TOOL_USE_BY_ID.set(b.id, b);
-    }
+}
+
+// Every decision of the monitor, for the Sync monitor tab: fetched when the
+// tab or one of its rows is first asked for.
+function loadMonitorDecisions() {
+  if (MONITOR_LOADED) return Promise.resolve();
+  if (!MONITOR_PROMISE) {
+    const files = RECORD.parts.monitor_decisions;
+    MONITOR_PROMISE = Promise.all(files.map(file => fetchJsonWithTimeout(dataUrl(file)))).then(parts => {
+      MONITOR_DECISIONS = parts.flatMap(part => part.decisions || []);
+      MONITOR_LOADED = true;
+      indexMonitorCalls();
+      renderMonitor();
+    }).catch(error => {
+      console.error(`Failed to load the monitor's decisions for ${RUN_ID}:`, error);
+      MONITOR_PROMISE = null;
+      els.monitorList.innerHTML = '<p class="muted">Could not load the decisions.</p><button type="button" class="btn btn-secondary btn-small" data-monitor-retry>Retry</button>';
+      throw error;
+    });
   }
+  return MONITOR_PROMISE;
 }
 
 // On a tool call in the trace: what the monitor did to it, as a chip that
@@ -2097,7 +2500,7 @@ function renderMonitor() {
 
   const meta = [`Mode <b>${escapeHtml(m.mode || 'unknown')}</b>`];
   if (m.judge_model) {
-    const stats = m.all_decisions ? monitorJudgeStats() : null;
+    const stats = (m.all_decisions && MONITOR_LOADED) ? monitorJudgeStats() : null;
     let judge = `judge <b>${escapeHtml(m.judge_model)}</b>`;
     if (stats) {
       judge += ` · ${stats.median.toFixed(1)} s median, ${stats.p90.toFixed(1)} s p90`
@@ -2113,7 +2516,7 @@ function renderMonitor() {
 
   const notes = [];
   if (m.stopped) {
-    const last = MONITOR_DECISIONS.findIndex(d => d.call === m.stopped.call && monitorKind(d) === 'blocked');
+    const last = MONITOR_DECISIONS.findIndex(d => d && d.call === m.stopped.call && monitorKind(d) === 'blocked');
     notes.push(`<div class="monitor-banner bad">Run ended by the monitor: ${escapeHtml(String(m.stopped.count))} calls blocked for <code>${escapeHtml(m.stopped.kind || '')}</code>.`
       + (last >= 0 ? ` <button type="button" class="btn btn-small" data-monitor-row="${last}">Show last</button>` : '') + '</div>');
   }
@@ -2136,6 +2539,12 @@ function renderMonitor() {
   els.monitorSummary.innerHTML = `<div class="monitor-stats">${tiles.join('')}</div>`
     + `<p class="monitor-meta">${meta.join(' · ')}</p>${notes.join('')}`;
 
+  if (!MONITOR_LOADED) {
+    // The list comes with the tab (loadMonitorDecisions).
+    els.monitorFilters.innerHTML = '';
+    els.monitorList.innerHTML = '<p class="muted">Loading decisions…</p>';
+    return;
+  }
   const notable = MONITOR_DECISIONS.some(d => monitorKind(d) !== 'allowed');
   MONITOR_FILTER = (m.all_decisions && notable) ? 'notable' : 'all';
   MONITOR_SHOWN = MONITOR_PAGE;
@@ -2240,7 +2649,7 @@ function monitorBodyHtml(d) {
   if (d.context) {
     out.push(`<div class="monitor-block-label">Match context</div><pre class="monitor-pre">${escapeHtml(d.context)}</pre>`);
   }
-  if (TOOL_USE_BY_ID.has(d.call)) {
+  if (callLocation(d.call)) {
     out.push(`<div class="verdict-actions"><button type="button" class="btn btn-small" data-show-call="${escapeHtml(d.call)}">Show in trace</button></div>`);
   }
   return out.join('');
@@ -2250,8 +2659,17 @@ function fillMonitorRow(row) {
   if (row.dataset.filled) return;
   const d = MONITOR_DECISIONS[Number(row.dataset.monitorRow)];
   if (!d) return;
-  row.querySelector('.verdict-item-body').innerHTML = monitorBodyHtml(d);
+  const body = row.querySelector('.verdict-item-body');
+  body.innerHTML = monitorBodyHtml(d);
   row.dataset.filled = '1';
+  // The call in full is in the trace. If its part is not fetched yet, the row
+  // shows the decision's excerpt of it until it is.
+  const at = TOOL_USE_BY_ID.has(d.call) ? null : callLocation(d.call);
+  if (at) {
+    loadPart(at.conv, at.conv.parts[at.part])
+      .then(() => { if (row.isConnected) body.innerHTML = monitorBodyHtml(d); })
+      .catch(() => {});
+  }
 }
 
 function setupMonitorActions() {
@@ -2270,6 +2688,11 @@ function setupMonitorActions() {
     if (row && row.open) fillMonitorRow(row);
   }, true);
   els.monitorList.addEventListener('click', e => {
+    if (e.target.closest('[data-monitor-retry]')) {
+      els.monitorList.innerHTML = '<p class="muted">Loading decisions…</p>';
+      loadMonitorDecisions().catch(() => {});
+      return;
+    }
     if (e.target.closest('[data-monitor-more]')) {
       MONITOR_SHOWN += MONITOR_PAGE;
       renderMonitorList();
@@ -2293,7 +2716,9 @@ function setupMonitorActions() {
 }
 
 // Open the Monitor tab at one decision.
-function openMonitorRow(index) {
+async function openMonitorRow(index) {
+  els.tabNav.querySelector('[data-tab="monitor"]')?.click();
+  try { await loadMonitorDecisions(); } catch { return; }
   const d = MONITOR_DECISIONS[index];
   if (!d) return;
   if (!monitorMatches(d, MONITOR_FILTER)) MONITOR_FILTER = 'all';
@@ -2301,7 +2726,6 @@ function openMonitorRow(index) {
   MONITOR_SHOWN = Math.max(MONITOR_SHOWN, (Math.floor(position / MONITOR_PAGE) + 1) * MONITOR_PAGE);
   renderMonitorFilters();
   renderMonitorList();
-  els.tabNav.querySelector('[data-tab="monitor"]')?.click();
   // After the tab switch has scrolled the page to its top.
   setTimeout(() => {
     const row = els.monitorList.querySelector(`[data-monitor-row="${index}"]`);
@@ -2314,12 +2738,17 @@ function openMonitorRow(index) {
   }, 60);
 }
 
-// Open the trace at one tool call.
-function showCallInTrace(callId) {
+// Open the trace at one tool call: in the run's own conversation or a
+// sub-agent's, whose panel opens first.
+async function showCallInTrace(callId) {
   els.tabNav.querySelector('[data-tab="trace"]')?.click();
+  const at = callLocation(callId);
+  if (!at) return;
+  const within = SUBAGENTS.get(at.conv.key);
+  if (within) await openSubagent(within);
+  await showPart(at.conv, at.part);
+  // After the tab switch has scrolled the page to its top.
   setTimeout(() => {
-    const within = [...SUBAGENTS.values()].find(sub => sub.calls.has(callId));
-    if (within) openSubagent(within);
     const call = [...els.trace.querySelectorAll('[data-tool-use]')].find(el => el.dataset.toolUse === callId);
     if (!call) return;
     call.scrollIntoView({ block: 'center' });
@@ -2627,6 +3056,7 @@ function setupTabs() {
       }
     }
     if (name === 'workspace') loadWorkspace();
+    if (name === 'monitor') loadMonitorDecisions().catch(() => {});
     // Prefetch, so "View trace" opens at once; errors surface there.
     if (name === 'judge') loadJudgeTraces().catch(() => {});
     // If the trace rendered while its section was hidden (page opened on

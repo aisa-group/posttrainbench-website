@@ -654,8 +654,11 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  min-width: 0;
 }
-.trace-raw-count { font-size: 0.7rem; opacity: 0.68; }
+.trace-toolbar-count > span:first-child { flex: none; }
+/* The first to give way when the counts are long (a run with sub-agents). */
+.trace-raw-count { font-size: 0.7rem; opacity: 0.68; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .trace-toolbar-controls {
   display: flex;
   align-items: center;
@@ -2412,6 +2415,23 @@ code { font: inherit; background: var(--bg-tertiary); padding: 1px 5px; border-r
 /* Every event in the panel is the sub-agent's: the per-event tag says nothing. */
 .subagent .ev-sub-tag { display: none; }
 .subagents-loose { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 1rem; }
+
+/* A conversation is built part by part (run.js). A part whose events are not
+   fetched yet holds its place, at about the height that it will have; its note
+   stays in view for as long as the part does. */
+.trace-part.pending { position: relative; z-index: 1; }
+.trace-part-note {
+  position: sticky;
+  top: 45vh;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+}
+.trace-part-note .btn { margin-left: 0.5rem; }
 
 /* Event body */
 .event-body {
