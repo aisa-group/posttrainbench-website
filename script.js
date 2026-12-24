@@ -37,7 +37,7 @@ let heroVersionLoadTimer = null;
 const resultsVersionCopy = {
     'v1.3': {
         status: '',
-        methodology: '<strong>Fable 5.2 refusals.</strong> Nine Fable 5.2 runs that ended at a refusal use the Opus 5.5 run of the same cell. <strong>Ergo 1.0 harness.</strong> Ergo 1.0 often ends a turn with a status message in the middle of its work, so its harness asks it to continue or to reply DONE; the other agents stop at such a turn once a final model exists.',
+        methodology: '<strong>Fable 5.2 refusals.</strong> Nine Fable 5.2 runs that ended at a refusal use the Opus 5.5 run of the same cell. <strong>Opus 5.6 safety stops.</strong> In six of the 72 Opus 5.6 runs a safety classifier stopped a reply, and Claude Code went on with the run; in three of them (one HealthBench and two GPQA Main runs) it switched to Opus 5 for the rest of the run. All six runs count with their own scores. Opus 5.6 has three runs of every cell, the other agents two. <strong>Ergo 1.0 harness.</strong> Ergo 1.0 often ends a turn with a status message in the middle of its work, so its harness asks it to continue or to reply DONE; the other agents stop at such a turn once a final model exists.',
         tableFootnote: '<sup>*</sup> Model not submitted; base-model score shown. &nbsp;&nbsp; <sup>†</sup> Evaluation error; base-model score shown.',
         efficiencyNote: ''
     },

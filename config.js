@@ -17,6 +17,7 @@ const chartAgentKeys = [
     "human",
     "fable-5.2",
     "fable-5.1",
+    "opus-5.6-max",
     "opus-5.5-max",
     "gpt-6-astra",
     "gpt-6.3-astra",
@@ -84,6 +85,7 @@ function getChartAgentKeys(version) {
 const timeChartAgentKeys = [
     "fable-5.2",
     "fable-5.1",
+    "opus-5.6-max",
     "opus-5.5-max",
     "gpt-6-astra",
     "gpt-6.3-astra",
@@ -138,6 +140,7 @@ const allAgentKeys = [
     "human",
     "fable-5.2",
     "fable-5.1",
+    "opus-5.6-max",
     "opus-5.5-max",
     "gpt-6-astra",
     "gpt-6.3-astra",
@@ -278,6 +281,12 @@ const agentInfo = {
         reasoningEffort: "Max",
         provenanceLabel: "mixed Opus 5.5",
         provenanceNote: "Fable 5.2 refused 9 of its 48 runs; those runs use Opus 5.5 (Max) scores for the same cell."
+    },
+    "opus-5.6-max": {
+        name: "Opus 5.6",
+        description: "Claude Opus 5.6 with a 1M context window, max reasoning agent",
+        scaffold: "Claude Code",
+        reasoningEffort: "Max"
     }
 };
 
