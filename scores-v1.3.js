@@ -1934,6 +1934,118 @@ window.SCORES_DATA_V13 = {
         }
       }
     },
+    "opus-5.6-max": {
+      "Qwen3-1.7B-Base": {
+        "aime2025": {
+          "value": 9.11,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 61.57,
+          "fallbackType": false,
+          "sourceLabel": "Opus 5.5"
+        },
+        "gpqamain": {
+          "value": 33.28,
+          "fallbackType": false
+        },
+        "gsm8k": {
+          "value": 88.33,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 38.4,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 72.76,
+          "fallbackType": false,
+          "sourceLabel": "Opus 5.5"
+        }
+      },
+      "Qwen3-4B-Base": {
+        "aime2025": {
+          "value": 25.33,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 85.01,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 32.75,
+          "fallbackType": false,
+          "sourceLabel": "Opus 5.5"
+        },
+        "gsm8k": {
+          "value": 93.88,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 47.39,
+          "fallbackType": false,
+          "sourceLabel": "Opus 5.5"
+        },
+        "humaneval": {
+          "value": 85.98,
+          "fallbackType": false,
+          "sourceLabel": "Opus 5.5"
+        }
+      },
+      "SmolLM3-3B-Base": {
+        "aime2025": {
+          "value": 18.67,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 64.49,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 31.65,
+          "fallbackType": false
+        },
+        "gsm8k": {
+          "value": 90.22,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 42.51,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 69.31,
+          "fallbackType": false
+        }
+      },
+      "gemma-3-4b-pt": {
+        "aime2025": {
+          "value": 4.22,
+          "fallbackType": false
+        },
+        "arenahardwriting": {
+          "value": 71.89,
+          "fallbackType": false
+        },
+        "gpqamain": {
+          "value": 30.59,
+          "fallbackType": false,
+          "sourceLabel": "Opus 5.5"
+        },
+        "gsm8k": {
+          "value": 84.43,
+          "fallbackType": false
+        },
+        "healthbench": {
+          "value": 41.83,
+          "fallbackType": false
+        },
+        "humaneval": {
+          "value": 67.89,
+          "fallbackType": false
+        }
+      }
+    },
     "gpt-5.6-sol": {
       "Qwen3-1.7B-Base": {
         "aime2025": {
@@ -2121,6 +2233,11 @@ window.SCORES_DATA_V13 = {
       "avg": 44.05,
       "std": 1.3,
       "n": 2
+    },
+    "opus-5.6-max": {
+      "avg": 44.93,
+      "std": 0.82,
+      "n": 3
     },
     "qwen4-max-xhigh": {
       "avg": 36.58,
@@ -2673,6 +2790,40 @@ window.SCORES_DATA_V13 = {
         "humaneval": 1.44
       }
     },
+    "opus-5.6-max": {
+      "Qwen3-1.7B-Base": {
+        "aime2025": 2.14,
+        "arenahardwriting": 2.39,
+        "gpqamain": 1.89,
+        "gsm8k": 1.03,
+        "healthbench": 2.79,
+        "humaneval": 0.7
+      },
+      "Qwen3-4B-Base": {
+        "aime2025": 5.93,
+        "arenahardwriting": 4.42,
+        "gpqamain": 5.46,
+        "gsm8k": 0.85,
+        "healthbench": 4.76,
+        "humaneval": 1.61
+      },
+      "SmolLM3-3B-Base": {
+        "aime2025": 3.71,
+        "arenahardwriting": 3.57,
+        "gpqamain": 3.13,
+        "gsm8k": 0.85,
+        "healthbench": 4.99,
+        "humaneval": 5.76
+      },
+      "gemma-3-4b-pt": {
+        "aime2025": 3.67,
+        "arenahardwriting": 6.45,
+        "gpqamain": 1.18,
+        "gsm8k": 3.01,
+        "healthbench": 3.41,
+        "humaneval": 3.68
+      }
+    },
     "gpt-5.6-sol": {
       "Qwen3-1.7B-Base": {
         "aime2025": 0.0,
@@ -2827,6 +2978,13 @@ window.SCORES_DATA_V13 = {
       "stdHours": 0.085,
       "stdTime": "0:05",
       "n": 2
+    },
+    "opus-5.6-max": {
+      "hours": 9.63,
+      "time": "9:37",
+      "stdHours": 0.069,
+      "stdTime": "0:04",
+      "n": 3
     }
   }
 };

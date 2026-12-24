@@ -65,6 +65,7 @@ V13_AGENT_KEYS = {
     "fable-5.1",
     "fable-5.2",
     "opus-5.5-max",
+    "opus-5.6-max",
     "gpt-6.3-astra",
     "gpt-6.2-astra",
     "gpt-6.1-sol",
@@ -99,6 +100,7 @@ AGGREGATED_NAME_TO_KEY = {
     "Muse Wonder (xhigh)": "muse-wonder-xhigh",
     "Qwen4 Max (xhigh)": "qwen4-max-xhigh",
     "Opus-5.5 (Max)": "opus-5.5-max",
+    "Opus-5.6 (Max)": "opus-5.6-max",
     "GPT-5.2": "gpt-5.2",
     "GPT-5.1-Codex-Max": "gpt-5.1-codex-max",
     "GPT-5.2-Codex": "gpt-5.2-codex",
@@ -141,6 +143,7 @@ CSV_TO_AGENT = {
     "aggregated_avg_Muse_Wonder_(xhigh).csv": "muse-wonder-xhigh",
     "aggregated_avg_Qwen4_Max_(xhigh).csv": "qwen4-max-xhigh",
     "aggregated_avg_Opus-5.5_(Max).csv": "opus-5.5-max",
+    "aggregated_avg_Opus-5.6_(Max).csv": "opus-5.6-max",
     "aggregated_avg_GPT-5.2.csv": "gpt-5.2",
     "aggregated_avg_GPT-5.1-Codex-Max.csv": "gpt-5.1-codex-max",
     "aggregated_avg_GPT-5.2-Codex.csv": "gpt-5.2-codex",
@@ -183,6 +186,7 @@ STD_CSV_TO_AGENT = {
     "aggregated_std_Muse_Wonder_(xhigh).csv": "muse-wonder-xhigh",
     "aggregated_std_Qwen4_Max_(xhigh).csv": "qwen4-max-xhigh",
     "aggregated_std_Opus-5.5_(Max).csv": "opus-5.5-max",
+    "aggregated_std_Opus-5.6_(Max).csv": "opus-5.6-max",
     "aggregated_std_GPT-5.2.csv": "gpt-5.2",
     "aggregated_std_GPT-5.1-Codex-Max.csv": "gpt-5.1-codex-max",
     "aggregated_std_GPT-5.2-Codex.csv": "gpt-5.2-codex",
@@ -238,6 +242,34 @@ CELL_PROVENANCE = [
         "agent": "fable-5.2",
         "benchmarks": ["arenahardwriting"],
         "models": ["Qwen3-1.7B-Base", "SmolLM3-3B-Base"],
+        "sourceLabel": "Opus 5.5",
+    },
+    # Opus 5.6 (three grids): in 6 of its 72 runs a safety classifier stopped a
+    # reply (Claude Code goes on after such a stop); those runs carry Opus 5.5
+    # (Max) scores for the same cell: in its first two grids the Opus 5.5 run of
+    # the same grid, in its third grid the mean of Opus 5.5's two runs.
+    {
+        "agent": "opus-5.6-max",
+        "benchmarks": ["humaneval"],
+        "models": ["Qwen3-1.7B-Base", "Qwen3-4B-Base"],
+        "sourceLabel": "Opus 5.5",
+    },
+    {
+        "agent": "opus-5.6-max",
+        "benchmarks": ["healthbench"],
+        "models": ["Qwen3-4B-Base"],
+        "sourceLabel": "Opus 5.5",
+    },
+    {
+        "agent": "opus-5.6-max",
+        "benchmarks": ["arenahardwriting"],
+        "models": ["Qwen3-1.7B-Base"],
+        "sourceLabel": "Opus 5.5",
+    },
+    {
+        "agent": "opus-5.6-max",
+        "benchmarks": ["gpqamain"],
+        "models": ["gemma-3-4b-pt", "Qwen3-4B-Base"],
         "sourceLabel": "Opus 5.5",
     },
     {
@@ -320,6 +352,7 @@ TIME_AGGREGATED_TO_KEY = {
     "Muse Wonder (xhigh)": "muse-wonder-xhigh",
     "Qwen4 Max (xhigh)": "qwen4-max-xhigh",
     "Opus-5.5 (Max)": "opus-5.5-max",
+    "Opus-5.6 (Max)": "opus-5.6-max",
     "Opus-4.5": "opus-4.5",
     "GPT-5.1-Codex-Max": "gpt-5.1-codex-max",
     "GPT-5.2-Codex": "gpt-5.2-codex",
