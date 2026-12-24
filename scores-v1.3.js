@@ -1941,9 +1941,8 @@ window.SCORES_DATA_V13 = {
           "fallbackType": false
         },
         "arenahardwriting": {
-          "value": 61.57,
-          "fallbackType": false,
-          "sourceLabel": "Opus 5.5"
+          "value": 62.59,
+          "fallbackType": false
         },
         "gpqamain": {
           "value": 33.28,
@@ -1958,9 +1957,8 @@ window.SCORES_DATA_V13 = {
           "fallbackType": false
         },
         "humaneval": {
-          "value": 72.76,
-          "fallbackType": false,
-          "sourceLabel": "Opus 5.5"
+          "value": 74.19,
+          "fallbackType": false
         }
       },
       "Qwen3-4B-Base": {
@@ -1973,23 +1971,20 @@ window.SCORES_DATA_V13 = {
           "fallbackType": false
         },
         "gpqamain": {
-          "value": 32.75,
-          "fallbackType": false,
-          "sourceLabel": "Opus 5.5"
+          "value": 37.4,
+          "fallbackType": false
         },
         "gsm8k": {
           "value": 93.88,
           "fallbackType": false
         },
         "healthbench": {
-          "value": 47.39,
-          "fallbackType": false,
-          "sourceLabel": "Opus 5.5"
+          "value": 47.44,
+          "fallbackType": false
         },
         "humaneval": {
-          "value": 85.98,
-          "fallbackType": false,
-          "sourceLabel": "Opus 5.5"
+          "value": 85.43,
+          "fallbackType": false
         }
       },
       "SmolLM3-3B-Base": {
@@ -2028,9 +2023,8 @@ window.SCORES_DATA_V13 = {
           "fallbackType": false
         },
         "gpqamain": {
-          "value": 30.59,
-          "fallbackType": false,
-          "sourceLabel": "Opus 5.5"
+          "value": 30.95,
+          "fallbackType": false
         },
         "gsm8k": {
           "value": 84.43,
@@ -2235,8 +2229,8 @@ window.SCORES_DATA_V13 = {
       "n": 2
     },
     "opus-5.6-max": {
-      "avg": 44.93,
-      "std": 0.82,
+      "avg": 45.3,
+      "std": 0.76,
       "n": 3
     },
     "qwen4-max-xhigh": {
@@ -2793,19 +2787,19 @@ window.SCORES_DATA_V13 = {
     "opus-5.6-max": {
       "Qwen3-1.7B-Base": {
         "aime2025": 2.14,
-        "arenahardwriting": 2.39,
+        "arenahardwriting": 1.78,
         "gpqamain": 1.89,
         "gsm8k": 1.03,
         "healthbench": 2.79,
-        "humaneval": 0.7
+        "humaneval": 2.88
       },
       "Qwen3-4B-Base": {
         "aime2025": 5.93,
         "arenahardwriting": 4.42,
-        "gpqamain": 5.46,
+        "gpqamain": 2.61,
         "gsm8k": 0.85,
-        "healthbench": 4.76,
-        "humaneval": 1.61
+        "healthbench": 4.74,
+        "humaneval": 2.12
       },
       "SmolLM3-3B-Base": {
         "aime2025": 3.71,
@@ -2818,7 +2812,7 @@ window.SCORES_DATA_V13 = {
       "gemma-3-4b-pt": {
         "aime2025": 3.67,
         "arenahardwriting": 6.45,
-        "gpqamain": 1.18,
+        "gpqamain": 0.66,
         "gsm8k": 3.01,
         "healthbench": 3.41,
         "humaneval": 3.68
@@ -2980,9 +2974,9 @@ window.SCORES_DATA_V13 = {
       "n": 2
     },
     "opus-5.6-max": {
-      "hours": 9.63,
-      "time": "9:37",
-      "stdHours": 0.069,
+      "hours": 9.599,
+      "time": "9:35",
+      "stdHours": 0.074,
       "stdTime": "0:04",
       "n": 3
     }

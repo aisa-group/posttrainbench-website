@@ -46,13 +46,13 @@ same cell and grid (`BORROWED_CELLS` in PostTrainBench's `scripts/utils.py`).
 `CELL_PROVENANCE` in `generate_data.py` marks them. Unlike v1.2, all eight
 Fable 5.1 GPQA Main cells are Fable 5.1 runs.
 
-In 6 of Opus 5.6's 72 runs a safety classifier stopped a reply (Claude Code
-then goes on with the run). Those cells are treated like Fable 5.2's refused
-runs: in Opus 5.6's first two grids they use the Opus 5.5 run of the same cell
-and grid, in its third grid the mean of the cell's two Opus 5.5 runs. The
-cells: HumanEval Qwen3-1.7B and Qwen3-4B (first grid), HealthBench Qwen3-4B
-(second grid), Arena Hard Writing Qwen3-1.7B, GPQA Main Gemma-3-4B and
-Qwen3-4B (third grid).
+In 6 of Opus 5.6's 72 runs a safety classifier stopped a reply, and Claude
+Code went on with the run: HumanEval Qwen3-1.7B and Qwen3-4B (first grid),
+HealthBench Qwen3-4B (second grid), Arena Hard Writing Qwen3-1.7B, GPQA Main
+Gemma-3-4B and Qwen3-4B (third grid). In the HealthBench run and the two GPQA
+Main runs, Claude Code switched to Opus 5 for the rest of the run. Unlike Fable
+5.2's refused runs, which ended at the refusal, all six runs count with their
+own scores.
 
 Ergo 1.0's harness asks it to continue or to reply DONE when it ends a turn
 with a status message; the other agents stop at such a turn once a final

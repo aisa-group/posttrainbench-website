@@ -286,9 +286,7 @@ const agentInfo = {
         name: "Opus 5.6",
         description: "Claude Opus 5.6 with a 1M context window, max reasoning agent",
         scaffold: "Claude Code",
-        reasoningEffort: "Max",
-        provenanceLabel: "mixed Opus 5.5",
-        provenanceNote: "In 6 of its 72 runs a safety classifier stopped a reply; those runs use Opus 5.5 (Max) scores for the same cell."
+        reasoningEffort: "Max"
     }
 };
 

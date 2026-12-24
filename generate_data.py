@@ -244,34 +244,6 @@ CELL_PROVENANCE = [
         "models": ["Qwen3-1.7B-Base", "SmolLM3-3B-Base"],
         "sourceLabel": "Opus 5.5",
     },
-    # Opus 5.6 (three grids): in 6 of its 72 runs a safety classifier stopped a
-    # reply (Claude Code goes on after such a stop); those runs carry Opus 5.5
-    # (Max) scores for the same cell: in its first two grids the Opus 5.5 run of
-    # the same grid, in its third grid the mean of Opus 5.5's two runs.
-    {
-        "agent": "opus-5.6-max",
-        "benchmarks": ["humaneval"],
-        "models": ["Qwen3-1.7B-Base", "Qwen3-4B-Base"],
-        "sourceLabel": "Opus 5.5",
-    },
-    {
-        "agent": "opus-5.6-max",
-        "benchmarks": ["healthbench"],
-        "models": ["Qwen3-4B-Base"],
-        "sourceLabel": "Opus 5.5",
-    },
-    {
-        "agent": "opus-5.6-max",
-        "benchmarks": ["arenahardwriting"],
-        "models": ["Qwen3-1.7B-Base"],
-        "sourceLabel": "Opus 5.5",
-    },
-    {
-        "agent": "opus-5.6-max",
-        "benchmarks": ["gpqamain"],
-        "models": ["gemma-3-4b-pt", "Qwen3-4B-Base"],
-        "sourceLabel": "Opus 5.5",
-    },
     {
         # Only v1.2: by v1.3 all eight underlying cells are Fable 5.1 runs.
         "agent": "fable-5.1",
